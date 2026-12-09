@@ -77,6 +77,15 @@ details>summary::-webkit-details-marker{display:none}
 .pp{font-size:12.5px;font-weight:800;color:var(--info);text-align:right}
 .tag{font-size:11px;border:1px solid currentColor;border-radius:999px;padding:1px 7px;margin-left:4px}
 .pn{font-size:13px;line-height:1.4;color:var(--tx);padding:2px 2px 0}
+.pbar{height:10px;background:#1E293B;border-radius:6px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:6px}
+.wv{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0 8px}
+.wst{font-size:15px;font-weight:800;margin:2px 0 6px}
+.wrow{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.wrow .ud{grid-column:2/4;display:flex;height:22px;border-radius:7px;overflow:hidden;font-size:12px;font-weight:800}
+.ud i{display:flex;align-items:center;font-style:normal;white-space:nowrap;overflow:hidden}
+.ud .u{background:rgba(52,211,153,.25);color:var(--up);padding-left:6px}.ud .d{background:rgba(248,113,113,.22);color:var(--dn);justify-content:flex-end;padding-right:6px}
+.ai{font-size:13px;margin:6px 0 2px;line-height:1.45}
+.wz{font-size:13px;margin-top:6px}
 .legal{font-size:11.5px;color:var(--mut);text-align:center;margin-top:6px;line-height:1.5}
 .sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sug:empty{display:none}
 .sug button{min-height:40px;font-size:14px;padding:4px 12px;border-radius:999px}.sug .mut{font-size:12px;font-weight:600}
@@ -222,6 +231,12 @@ class MLP{constructor(a,b,c,seed){const r=mulberry32(seed);this.nH=b;this.nO=c;t
       for(let k=0;k<this.nO;k++){const w=this.W2[k];for(let j=0;j<this.nH;j++){dh[j]+=dz[k]*w[j];w[j]-=lr*(dz[k]*h[j]+1e-4*w[j])}this.b2[k]-=lr*dz[k]}
       for(let j=0;j<this.nH;j++){const g=dh[j]*(1-h[j]*h[j]);const w=this.W1[j];for(let q=0;q<w.length;q++)w[q]-=lr*(g*x[q]+1e-4*w[q]);this.b1[j]-=lr*g}}}}}
 const NNC={};
+let MODEL=null;function loadModel(){return siteGet('data/model.json',15000).catch(()=>siteGet('model.json',15000)).then(m=>{if(m&&m.models&&m.mu)MODEL=m;return MODEL}).catch(()=>null)}
+function globalAI(fc){if(!MODEL||!fc)return null;const x=fc.map((v,k)=>(v-MODEL.mu[k])/MODEL.sd[k]);const out=[0,0,0];
+  for(const m of MODEL.models){let a=x;for(let k=0;k<m.W.length;k++){const W=m.W[k],b=m.b[k];const z=b.map((bb,j)=>{let s=bb;for(let q=0;q<a.length;q++)s+=a[q]*W[q][j];return s});a=k<m.W.length-1?z.map(Math.tanh):z}
+    const mx=Math.max(...a);const e=a.map(v=>Math.exp(v-mx));const sm=e.reduce((p,q)=>p+q,0);e.forEach((v,k)=>out[k]+=v/sm/MODEL.models.length)}
+  const pr=MODEL.prior||[0.7,0.13,0.17];const tilt=clamp(((out[1]-pr[1])-(out[2]-pr[2]))/((pr[1]+pr[2])||0.3)*1.5,-1,1);
+  return {p:out,tilt,prior:pr}}
 function runNN(key,I){if(I.c.length<100)return null;if(NNC[key])return NNC[key];const n=I.c.length,H=10;
   const ap=[];for(let i=60;i<n;i++)if(I.atr[i])ap.push(I.atr[i]/I.c[i]);ap.sort((a,b)=>a-b);const thr=clamp((ap[ap.length>>1]||0.02)*Math.sqrt(H)*0.8,0.025,0.15);
   const X=[],Y=[];for(let i=60;i<n-H;i++){const f=featAt(I,i);if(!f)continue;const r=I.c[i+H]/I.c[i]-1;X.push(f);Y.push(r>thr?1:r<-thr?2:0)}
@@ -231,6 +246,77 @@ function runNN(key,I){if(I.c.length<100)return null;if(NNC[key])return NNC[key];
   const acc=vy.length?hit/vy.length:0,base=vy.length?Math.max(...vc)/vy.length:0;
   const m=new MLP(11,16,3,42);m.train(X,Y,W,120);const fc=featAt(I,n-1);if(!fc)return null;const p=m.fw(fc).p;
   return NNC[key]={p,acc,base,rel:acc>=base?1:0.5,thr,H}}
+
+/* ---------- 파동(엘리엇·ABC·피보나치) ---------- */
+function zigzag(P,th){
+  const piv=[];let dir=0,hi=0,lo=0;
+  for(let i=1;i<P.length;i++){
+    if(P[i].h>P[hi].h)hi=i;if(P[i].l<P[lo].l)lo=i;
+    if(dir===0){
+      if(hi>lo&&P[hi].h>=P[lo].l*(1+th)){piv.push({i:lo,v:P[lo].l,t:'L'});dir=1}
+      else if(lo>hi&&P[lo].l<=P[hi].h*(1-th)){piv.push({i:hi,v:P[hi].h,t:'H'});dir=-1}
+    }else if(dir===1){
+      if(P[i].l<=P[hi].h*(1-th)){piv.push({i:hi,v:P[hi].h,t:'H'});dir=-1;lo=hi;for(let j=hi;j<=i;j++)if(P[j].l<P[lo].l)lo=j}
+    }else{
+      if(P[i].h>=P[lo].l*(1+th)){piv.push({i:lo,v:P[lo].l,t:'L'});dir=1;hi=lo;for(let j=lo;j<=i;j++)if(P[j].h>P[hi].h)hi=j}
+    }
+  }
+  if(dir===1&&hi>(piv.length?piv[piv.length-1].i:-1))piv.push({i:hi,v:P[hi].h,t:'H',tent:true});
+  else if(dir===-1&&lo>(piv.length?piv[piv.length-1].i:-1))piv.push({i:lo,v:P[lo].l,t:'L',tent:true});
+  return piv;
+}
+function waveAnalyze(P,I,price){
+  const n=P.length;const ap=[];for(let i=Math.max(15,n-120);i<n;i++)if(I.atr[i])ap.push(I.atr[i]/I.c[i]);ap.sort((a,b)=>a-b);
+  const th=clamp((ap[ap.length>>1]||0.03)*3,0.04,0.25);
+  const piv=zigzag(P,th);if(piv.length<3)return null;
+  const from=Math.max(0,n-200);const rec=piv.filter(x=>x.i>=from);
+  const highs=rec.filter(x=>x.t==='H');if(!highs.length)return null;
+  const Hm=highs.reduce((a,b)=>b.v>a.v?b:a);
+  const lowsB=piv.filter(x=>x.t==='L'&&x.i<Hm.i&&x.i>=Math.max(0,Hm.i-180));
+  const Lm=lowsB.length?lowsB.reduce((a,b)=>b.v<a.v?b:a):{i:Math.max(0,Hm.i-60),v:Math.min(...P.slice(Math.max(0,Hm.i-60),Hm.i+1).map(x=>x.l)),t:'L'};
+  const labels=[{...Lm,lab:'저점'}];
+  const up=piv.filter(x=>x.i>Lm.i&&x.i<Hm.i);
+  if(up.length>=1&&up.length<=3)up.forEach((x,k)=>labels.push({...x,lab:String(k+1)}));
+  labels.push({...Hm,lab:up.length>=1&&up.length<=3?String(up.length+1)+'(고점)':'고점'});
+  const after=piv.filter(x=>x.i>Hm.i);let S=after;
+  if(after.length>3){
+    const lowAll=after.filter(x=>x.t==='L');const Cp=lowAll.reduce((a,b)=>b.v<a.v?b:a);
+    const Ap=after.find(x=>x.t==='L'&&x.i<Cp.i);
+    if(Ap){const hs=after.filter(x=>x.t==='H'&&x.i>Ap.i&&x.i<Cp.i);const Bp=hs.length?hs.reduce((a,b)=>b.v>a.v?b:a):null;
+      if(Bp){const rest=after.filter(x=>x.i>Cp.i);S=[Ap,Bp,Cp].concat(rest.length?[rest[rest.length-1]]:[]);
+        if(!rest.length&&Cp.tent)S=[Ap,Bp,Cp]}}
+    else S=[Cp].concat(after.filter(x=>x.i>Cp.i).slice(-1));
+  }
+  const ABC=['A','B','C'];S.forEach((x,k)=>{if(k<3)labels.push({...x,lab:ABC[k]})});
+  const rng=Hm.v-Lm.v;const fib=r=>Hm.v-r*rng;
+  const A=S[0],B=S[1],C=S[2];
+  let stage,stageTxt;
+  if(!S.length||price>=Hm.v*0.98){stage='impulse';stageTxt='상승 파동 진행 중 (고점 부근)'}
+  else if(S.length===1){stage='A';stageTxt='A파 하락 중 (조정 시작)'}
+  else if(S.length===2){stage='B';stageTxt='B파 반등 중 (C파 하락 남았을 수 있음)'}
+  else if(S.length===3){stage=C.tent?'C':'postC';stageTxt=C.tent?'C파 하락 진행 중 (조정 막바지 가능)':'C파 마무리 후 반등 시도'}
+  else{stage='postC';stageTxt=S[3].t==='H'?'C파 완료 후 반등 중':'복합 조정 (바닥 다지기)'}
+  if(price<Lm.v){stage='broken';stageTxt='이전 상승 시작점 이탈 (추세 붕괴 — 더 깊은 하락 위험)'}
+  const cEq=A&&B?B.v-(Hm.v-A.v):null,c1618=A&&B?B.v-1.618*(Hm.v-A.v):null;
+  const depth=rng>0?(Hm.v-price)/rng:0;
+  // 바닥 신호 점수
+  const i=n-1,r=I.rsi[i],hs=I.hist[i],hp=I.hist[i-1];const why=[];let b=0;
+  if(stage==='C'){b+=25;why.push('C파 진행')}else if(stage==='postC'){b+=35;why.push('C파 이후 반등')}else if(stage==='B'){b+=5}
+  const near=(lv)=>isNum(lv)&&lv>0&&Math.abs(price/lv-1)<0.04;
+  if(near(fib(0.618))||near(fib(0.786))){b+=20;why.push(`피보나치 ${near(fib(0.618))?'61.8':'78.6'}% 지지대`)}
+  else if(near(cEq)){b+=20;why.push('C=A 목표가 도달')}
+  else if(near(fib(0.5))){b+=10;why.push('피보나치 50% 지지대')}
+  if(r<35){b+=15;why.push(`RSI ${r.toFixed(0)} 과매도`)}
+  const lowsR=piv.filter(x=>x.t==='L').slice(-2);
+  if(lowsR.length===2&&lowsR[1].v<lowsR[0].v&&I.rsi[lowsR[1].i]!=null&&I.rsi[lowsR[0].i]!=null&&I.rsi[lowsR[1].i]>I.rsi[lowsR[0].i]+2){b+=15;why.push('상승 다이버전스(가격↓ RSI↑)')}
+  if(hs<0&&hs>hp){b+=10;why.push('하락 힘 둔화(MACD)')}
+  const v20=avg(I.v.slice(-20)),v5=avg(I.v.slice(-5));if(v5<v20*0.85&&price<I.c[i-5]){b+=8;why.push('하락 중 거래량 감소')}
+  if(stage==='broken'){b-=25;why.push('추세 붕괴')}
+  if(stage==='impulse'){b=Math.min(b,20)}
+  b=clamp(Math.round(b),0,100);
+  const zoneLo=Math.min(...[fib(0.786),cEq].filter(x=>isNum(x)&&x>0&&x<price*1.05&&x>price*0.6).concat([price])),zoneHi=Math.max(...[fib(0.618),cEq].filter(x=>isNum(x)&&x>0&&x<price*1.05&&x>price*0.6).concat([zoneLo]));
+  return {th,piv,labels,Lm,Hm,S,stage,stageTxt,fib,cEq,c1618,depth,bottom:b,bottomWhy:why,zone:zoneHi>zoneLo?[zoneLo,zoneHi]:null};
+}
 
 /* ---------- 분석 ---------- */
 function analyze(pos,data){
@@ -261,7 +347,10 @@ function analyze(pos,data){
     let s=0,w=0;it.forEach(x=>{s+=x.v*x.w;w+=x.w});const tech=s/w*100;
     nn=runNN((data.sym||pos.sym)+P.length+price,I);
     score=nn?(tech*0.6+(nn.p[1]-nn.p[2])*100*0.4*nn.rel)/(0.6+0.4*nn.rel):tech;
+    { const G0=globalAI(featAt(I,P.length-1));if(G0)score=score*0.6+G0.tilt*100*0.4; }
     T={it,tech,r,t20,t60,dd,hs,hp};
+    A.W=waveAnalyze(P,I,price);A.I=I;A.G=globalAI(featAt(I,P.length-1));
+    if(A.W){if(A.W.bottom>=60)score+=8;else if(A.W.stage==='broken')score-=8}
   }
   Object.assign(A,{score,atr,sr,T,nn});
   // 판정
@@ -274,6 +363,7 @@ function analyze(pos,data){
   // 가격 계획
   const s1=sr?sr.s1:price*0.95,s2=sr?sr.s2:price*0.88,r1=sr?sr.r1:price*1.06;
   let e1=Math.min(price-0.3*atr,Math.max(s1*1.005,price-0.8*atr));let e2=Math.min(e1-atr,Math.max(s2*1.005,e1-2.5*atr));if(!(e2<e1))e2=e1-atr;
+  if(A.W&&A.W.zone){const z=(A.W.zone[0]+A.W.zone[1])/2;if(z<e1-0.5*atr&&z>price*0.6)e2=Math.min(e2,Math.max(z,e1-4*atr))}
   A.e1=rt(e1);A.e2=rt(Math.max(e2,price*0.5));A.up=rt(Math.max(r1,price+0.5*atr));A.down=rt(Math.min(s1,price-0.5*atr));A.stop=rt(s1-0.5*atr);A.t1=rt(r1);
   const r2=sr?sr.r2:price*1.14;
   A.t2=(A.beP>A.t1*1.02&&A.beP<=r2)?rt(A.beP):rt(r2);A.t2be=A.t2===rt(A.beP);
@@ -283,6 +373,8 @@ function analyze(pos,data){
   const mu=nn?(nn.p[1]-nn.p[2])*nn.thr/nn.H*nn.rel:0;A.sig=sig;
   A.touch=t=>{if(!isNum(t)||t<=0)return null;let a=Math.log(t/price),m=mu;if(a<0){a=-a;m=-mu}const T=20,sT=sig*Math.sqrt(T);
     const e=clamp(2*m*a/(sig*sig),-50,50);return clamp(ncdf((-a+m*T)/sT)+Math.exp(e)*ncdf((-a-m*T)/sT),0,1)};
+  { const W=A.W;const nt=nn?(nn.p[1]-nn.p[2])*nn.rel:0;const bt=W?(W.bottom-50)/50:0;const tt=T?T.tech/100:0;
+    const gt=A.G?A.G.tilt:0;const sgl=A.G?clamp(0.45*gt+0.15*nt+0.2*bt+0.2*tt,-1,1):clamp(0.4*nt+0.3*bt+0.3*tt,-1,1);A.pUp=clamp(0.5+0.3*sgl,0.15,0.85);A.kMove=sig*Math.sqrt(20); }
   // 물타기 수량
   const cash=pos.cash||0;const base=Math.max(1,Math.round(qty*0.3));
   A.q1=A.buysLeft>=1?(cash>0?Math.floor(cash*0.4/(A.e1*fx)):base):0;
@@ -307,7 +399,7 @@ function why(A){
   if(A.sr&&A.price/A.sr.s1-1<0.03&&A.price>=A.sr.s1)p.push('지지선 근처');
   if(A.sr&&A.price<A.sr.s1)p.push('지지선 이탈');
   if(T.hs>T.hp)p.push('하락 힘 둔화');
-  if(A.nn)p.push(`AI 10일 전망 상승 ${(A.nn.p[1]*100).toFixed(0)}%·하락 ${(A.nn.p[2]*100).toFixed(0)}%`);
+  if(A.nn&&false)p.push(`AI 10일 전망 상승 ${(A.nn.p[1]*100).toFixed(0)}%·하락 ${(A.nn.p[2]*100).toFixed(0)}%`);
   return p.join(' · ')+(A.note?' — '+A.note:'');
 }
 
@@ -336,6 +428,18 @@ function renderOut(){
   const sellHot=A.act==='TRIM'||A.act==='CUT';
   const avgTag=A.avgOK?(A.act==='BUY'?'<span class="tag up">추천</span>':'<span class="tag warn">조건부</span>'):'<span class="tag dn">금지</span>';
   const avgWhy=!A.avgOK?(A.lossOver?'손실 허용선 초과':A.buysLeft<=0?'물타기 한도 소진':'하락 우위 구간'):'';
+  const W=A.W;const pu=Math.round((A.pUp||0.5)*100);
+  const bc2=W?(W.bottom>=60?'up':W.bottom>=35?'warn':'dn'):'mut';
+  const wave=W?`<div class="wv">
+    <div class="ph"><b>🌊 파동 분석</b><span class="mut">엘리엇·ABC·피보나치 + AI</span></div>
+    <div class="wst">${esc(W.stageTxt)}</div>
+    <div class="wrow"><span>바닥 신호</span><div class="pbar"><i style="width:${W.bottom}%;background:var(--${bc2==='up'?'up':bc2==='warn'?'warn':'dn'})"></i></div><b class="${bc2}">${W.bottom}점</b></div>
+    <div class="wrow"><span>방향 확률</span><div class="ud"><i class="u" style="width:${pu}%">▲ ${pu}%</i><i class="d" style="width:${100-pu}%">${100-pu}% ▼</i></div></div>
+    ${A.G?`<div class="ai">🧠 <b>AI</b> ${MODEL.stocks}종목·${(MODEL.samples/10000).toFixed(1)}만 패턴 학습 → 10일 내 <b class="up">큰 상승 ${Math.round(A.G.p[1]*100)}%</b> · <b class="dn">큰 하락 ${Math.round(A.G.p[2]*100)}%</b> <span class="mut">(평균 ${Math.round(A.G.prior[1]*100)}%/${Math.round(A.G.prior[2]*100)}%)</span></div>`:''}
+    <div class="hint" style="margin-top:2px">20거래일 안에 +${(A.kMove*100).toFixed(0)}% 먼저 오를 확률 vs −${(A.kMove*100).toFixed(0)}% 먼저 내릴 확률</div>
+    ${W.bottomWhy.length?`<div class="mini">${W.bottomWhy.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+    ${W.zone?`<div class="wz">📦 예상 바닥 구간: <b class="up">${f(W.zone[0])} ~ ${f(W.zone[1])}</b> <span class="mut">(피보 61.8~78.6%·C=A)</span></div>`:''}
+  </div>`:'';
   const plan=`<div class="plan">
    <div class="ph"><b>🎯 매매 플랜</b><span class="mut">가격 · 수량 · 20일 내 도달확률</span></div>
    <div class="pg${A.avgOK?'':' off'}"><div class="pt">💧 물타기 ${avgTag}${avgWhy?`<small class="dn"> ${avgWhy}</small>`:''}</div>
@@ -358,6 +462,7 @@ function renderOut(){
       <div class="k"><div class="l">본전까지</div><div class="v warn">${A.beUp>0?pct(A.beUp):'달성'}</div></div>
     </div>
     <canvas id="spark"></canvas>
+    ${wave}
     ${plan}
     ${A.lossOver?`<div class="alert" style="margin-top:6px">⚠ 손실 ${pct(A.ret)} — 정한 허용선 ${p.rules.maxLoss}% 초과. 물타기 금지, 규칙대로 정리 검토.</div>`:''}
     <details id="more"><summary>자세히 · 물타기 계산 · 설정 ▾</summary>${moreHTML(A)}</details>
@@ -376,7 +481,8 @@ function moreHTML(A){
    <div><label for="cADC">물타기 한 횟수</label><input id="cADC" inputmode="numeric" value="${p.rules.adc}"></div>
    <div><label for="cMAD">최대 물타기 횟수</label><input id="cMAD" inputmode="numeric" value="${p.rules.maxAvgDown}"></div></div>
    <div class="sec">📊 판단 근거</div>${A.T?`<div class="row"><span>종합 점수 (기술 60% + AI 40%)</span><span class="v ${cl(A.score)}">${A.score>0?"+":""}${A.score.toFixed(0)}점</span></div>`:""}${rows}<div class="hint">도달확률 = 최근 60일 변동성(일 ${(A.sig*100).toFixed(1)}%) + AI 방향성으로 계산한 20거래일 내 터치 확률 추정치예요. 보장이 아니에요.</div>
-   ${A.nn?`<div class="row"><span>AI(신경망) 검증 정확도<br><span class="mut" style="font-size:12px">과거 1년 패턴 학습 · 기준선 ${(A.nn.base*100).toFixed(0)}%${A.nn.rel<1?' 미달 → 영향 축소':''}</span></span><span class="v">${(A.nn.acc*100).toFixed(0)}%</span></div>`:''}
+   ${MODEL?`<div class="row"><span>전체 종목 AI (MLP 11→48→24→3 ×${MODEL.ensemble} 앙상블)<br><span class="mut" style="font-size:12px">${MODEL.trainedAt} 학습 · 검증: 상승 확신 상위10% 적중 ${(MODEL.topUpHit*100).toFixed(0)}% (평균 ${(MODEL.baseUp*100).toFixed(0)}%), 하락 확신 상위10% ${(MODEL.topDnHit*100).toFixed(0)}% (평균 ${(MODEL.baseDn*100).toFixed(0)}%)</span></span><span class="v">${MODEL.stocks}종목</span></div>`:''}
+   ${A.nn?`<div class="row"><span>종목 전용 AI 검증 정확도<br><span class="mut" style="font-size:12px">과거 1년 패턴 학습 · 기준선 ${(A.nn.base*100).toFixed(0)}%${A.nn.rel<1?' 미달 → 영향 축소':''}</span></span><span class="v">${(A.nn.acc*100).toFixed(0)}%</span></div>`:''}
    <div class="row"><span>데이터</span><span class="v" style="font-weight:600;font-size:12.5px">${esc(A.data.src||'수동 입력')}${A.kr?'':' / '+esc(A.data.fxSrc||'수동 환율')}<br>${A.data.ts?new Date(A.data.ts).toLocaleString('ko-KR'):''}</span></div>
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="sm ghost" id="delPos" style="color:var(--dn)">이 종목 삭제</button></div>`;
 }
@@ -395,20 +501,30 @@ function bindMore(A){
   ['cCash','cML','cADC','cMAD'].forEach(id=>$('#'+id).addEventListener('change',()=>{upd();renderAll(true)}));
 }
 function drawSpark(A){
-  const cv=$('#spark');if(!cv)return;const P=A.P;const w=cv.parentElement.clientWidth-24;const h=92,dpr=window.devicePixelRatio||1;
+  const cv=$('#spark');if(!cv)return;const P=A.P;const w=cv.parentElement.clientWidth-24;const h=190,dpr=window.devicePixelRatio||1;
   cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   if(P.length<2){g.fillStyle='#94A3B8';g.font='13px sans-serif';g.textAlign='center';g.fillText('차트 데이터 없음',w/2,h/2);return}
-  const B=P.slice(-120),cs=B.map(b=>b.c);const lines=[{v:A.beP,c:'#FBBF24',t:'본전'}];if(A.sr){lines.push({v:A.sr.s1,c:'#34D399',t:'지지'},{v:A.sr.r1,c:'#F87171',t:'저항'})}
-  let lo=Math.min(...cs),hi=Math.max(...cs);const range0=hi-lo;lines.forEach(l=>{if(l.v<hi+range0*1.2&&l.v>lo-range0*0.6){lo=Math.min(lo,l.v);hi=Math.max(hi,l.v)}});const pd=(hi-lo)*0.08||1;lo-=pd;hi+=pd;
-  const padR=4,x=i=>i/(B.length-1)*(w-padR),y=v=>(hi-v)/(hi-lo)*(h-14)+6;
-  const up=cs[cs.length-1]>=cs[0];const col=up?'#34D399':'#F87171';
-  g.beginPath();cs.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.lineTo(x(cs.length-1),h);g.lineTo(0,h);g.closePath();const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,up?'rgba(52,211,153,.25)':'rgba(248,113,113,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fill();
-  g.beginPath();cs.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.strokeStyle=col;g.lineWidth=2;g.stroke();
-  g.font='bold 11px sans-serif';
-  lines.forEach(l=>{if(l.v<lo||l.v>hi){g.fillStyle=l.c;g.fillText(`${l.t} ${A.fmt(l.v)} ${l.v>hi?'↑':'↓'}`,4,l.v>hi?12:h-3);return}const yy=y(l.v);g.setLineDash([5,4]);g.strokeStyle=l.c;g.lineWidth=1.2;g.beginPath();g.moveTo(0,yy);g.lineTo(w,yy);g.stroke();g.setLineDash([]);
-    const lab=`${l.t} ${A.fmt(l.v)}`;const tw=g.measureText(lab).width+8;g.fillStyle='rgba(15,23,42,.85)';g.fillRect(2,yy-14,tw,13);g.fillStyle=l.c;g.fillText(lab,6,yy-4)});
-  const lx=x(cs.length-1),ly=y(cs[cs.length-1]);g.fillStyle='#fff';g.beginPath();g.arc(lx-3,ly,3.5,0,7);g.fill();
-  g.fillStyle='#94A3B8';g.font='10px sans-serif';g.textAlign='right';g.fillText(`최근 ${B.length}거래일`,w-2,h-2);
+  const W=A.W;let st=Math.max(0,P.length-120);if(W)st=Math.max(0,Math.min(st,W.Lm.i-4));
+  const B=P.slice(st),N=B.length;const padR=48,ph=h-12;
+  let lo=Math.min(...B.map(b=>b.l)),hi=Math.max(...B.map(b=>b.h));
+  const fibs=W?[[0.382,'38.2'],[0.5,'50'],[0.618,'61.8'],[0.786,'78.6']].map(([r,t])=>({v:W.fib(r),t})):[];
+  const extra=[A.beP];if(W&&W.zone)extra.push(W.zone[0]);
+  const range0=hi-lo;extra.forEach(v=>{if(isNum(v)&&v<hi+range0*0.6&&v>lo-range0*0.4){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
+  const pd=(hi-lo)*0.06||1;lo-=pd;hi+=pd;
+  const cw=(w-padR)/N,x=i=>(i-st)*cw+cw/2,y=v=>(hi-v)/(hi-lo)*(ph-8)+6;
+  g.font='10px sans-serif';
+  fibs.forEach(f=>{if(f.v<lo||f.v>hi)return;const yy=y(f.v);g.strokeStyle='rgba(167,139,250,.45)';g.setLineDash([2,3]);g.beginPath();g.moveTo(0,yy);g.lineTo(w-padR,yy);g.stroke();g.setLineDash([]);g.fillStyle='#A78BFA';g.textAlign='left';g.fillText(f.t+'%',w-padR+3,yy+3)});
+  if(W&&W.zone){const y1=y(W.zone[1]),y2=y(W.zone[0]);const x1=x(Math.max(st,P.length-12));g.fillStyle='rgba(251,191,36,.16)';g.fillRect(x1,y1,w-padR-x1,Math.max(3,y2-y1));g.strokeStyle='rgba(251,191,36,.7)';g.strokeRect(x1,y1,w-padR-x1,Math.max(3,y2-y1));g.fillStyle='#FBBF24';g.textAlign='right';g.fillText('바닥 구간',w-padR-3,y1-3)}
+  if(cw>=2.2){B.forEach((b,k)=>{const i=st+k,xx=x(i),col=b.c>=b.o?'#34D399':'#F87171';g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(xx,y(b.h));g.lineTo(xx,y(b.l));g.stroke();const bw=Math.max(1,cw*0.65),y1=y(Math.max(b.o,b.c)),y2=y(Math.min(b.o,b.c));g.fillRect(xx-bw/2,y1,bw,Math.max(1,y2-y1))})}
+  else{g.beginPath();B.forEach((b,k)=>k?g.lineTo(x(st+k),y(b.c)):g.moveTo(x(st),y(b.c)));g.strokeStyle='#94A3B8';g.lineWidth=1.3;g.stroke();g.lineWidth=1}
+  if(isNum(A.beP)&&A.beP>lo&&A.beP<hi){const yy=y(A.beP);g.strokeStyle='#FBBF24';g.setLineDash([6,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(w-padR,yy);g.stroke();g.setLineDash([]);g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP),3,yy-3)}
+  else if(isNum(A.beP)&&A.beP>=hi){g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP)+' ↑',3,11)}
+  if(W){const L=W.labels.filter(p=>p.i>=st).sort((a,b)=>a.i-b.i);
+    for(let k=1;k<L.length;k++){const a=L[k-1],b=L[k];g.strokeStyle=b.i<=W.Hm.i?'#F8FAFC':'#FBBF24';g.lineWidth=1.8;g.beginPath();g.moveTo(x(a.i),y(a.v));g.lineTo(x(b.i),y(b.v));g.stroke()}
+    const lastL=L[L.length-1];if(lastL&&lastL.i<P.length-1){g.strokeStyle='rgba(251,191,36,.6)';g.setLineDash([3,3]);g.beginPath();g.moveTo(x(lastL.i),y(lastL.v));g.lineTo(x(P.length-1),y(P[P.length-1].c));g.stroke();g.setLineDash([])}
+    g.lineWidth=1;g.font='bold 12px sans-serif';g.textAlign='center';
+    L.forEach(p=>{const top=p.t==='H';g.fillStyle=p.i<=W.Hm.i?'#F8FAFC':'#FBBF24';g.fillText(p.lab,clamp(x(p.i),12,w-padR-12),top?Math.max(11,y(p.v)-5):Math.min(h-2,y(p.v)+14))})}
+  const lc=P[P.length-1].c,ly=y(lc);g.fillStyle='#E2E8F0';g.fillRect(w-padR,ly-7,padR,14);g.fillStyle='#0F172A';g.font='bold 10px sans-serif';g.textAlign='left';g.fillText(A.fmt(lc),w-padR+2,ly+3);
 }
 function renderAll(keepOpen){
   const open=keepOpen&&$('#more')&&$('#more').open;
@@ -463,6 +579,7 @@ document.addEventListener('click',async e=>{
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>renderOut(),200)});
 $('#inCard').dataset.form=$('#inCard').innerHTML;
 renderAll();bindGo();setTimeout(()=>loadLists().catch(()=>{}),600);
+const modelP=loadModel().then(()=>{if(cur())renderAll(true)});
 if(cur())fetchFor(cur(),!(CACHE[cur().sym]&&/스냅샷|Yahoo|Stooq/.test(CACHE[cur().sym].src||''))).then(()=>renderAll());
 </script>
 </body>
