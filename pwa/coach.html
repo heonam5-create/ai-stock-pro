@@ -72,7 +72,7 @@ details>summary::-webkit-details-marker{display:none}
 .pg{background:var(--in);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:6px}
 .pg.off{opacity:.55}.pg.hot{border-color:rgba(248,113,113,.7)}
 .pt{font-size:13.5px;font-weight:800;margin:2px 0}
-.pr{display:grid;grid-template-columns:34px minmax(0,1.3fr) 44px minmax(0,1.2fr) 38px;gap:6px;align-items:center;font-size:14px;padding:3px 0;border-top:1px solid rgba(51,65,85,.5)}
+.pr{display:grid;grid-template-columns:40px minmax(0,1.3fr) 44px minmax(0,1.2fr) 38px;gap:6px;align-items:center;font-size:14px;padding:3px 0;border-top:1px solid rgba(51,65,85,.5)}
 .pr:nth-child(2){border-top:0}.pr>span:first-child{color:var(--mut);font-size:12.5px}.pr b small{font-size:10.5px;color:var(--mut);font-weight:600}.pr .s{font-size:11.5px;color:var(--mut);line-height:1.25}
 .pp{font-size:12.5px;font-weight:800;color:var(--info);text-align:right}
 .tag{font-size:11px;border:1px solid currentColor;border-radius:999px;padding:1px 7px;margin-left:4px}
@@ -85,6 +85,9 @@ details>summary::-webkit-details-marker{display:none}
 .ud i{display:flex;align-items:center;font-style:normal;white-space:nowrap;overflow:hidden}
 .ud .u{background:rgba(52,211,153,.25);color:var(--up);padding-left:6px}.ud .d{background:rgba(248,113,113,.22);color:var(--dn);justify-content:flex-end;padding-right:6px}
 .ai{font-size:13px;margin:6px 0 2px;line-height:1.45}
+.rc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}.rc>div{background:#1E293B;border-radius:10px;padding:6px 8px}.rc span{display:block;font-size:11.5px}.rc b{font-size:16px;display:block}.rc small{font-size:11px;color:var(--mut)}
+.hz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}.hz>div{background:#1E293B;border-radius:8px;padding:4px;text-align:center}.hz span{display:block;font-size:11px;color:var(--mut)}.hz b{font-size:16px}
+.tips{margin:2px 0 4px;padding-left:18px;font-size:13px;line-height:1.5}
 .wz{font-size:13px;margin-top:6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.seg button{min-height:44px;font-size:15px}.seg button.on{background:var(--info);color:#0F172A;border-color:var(--info)}
 .mk{display:flex;gap:6px;margin-bottom:8px}.mk button{flex:1;min-height:40px;font-size:14px}.mk button.on{border-color:var(--info);color:var(--info)}
@@ -339,7 +342,7 @@ function analyze(pos,data){
   if(!isNum(price)||!isNum(fx))return A;
   const qty=pos.qty,avgK=pos.avgK;const curK=price*fx;
   Object.assign(A,{curK,valueK:curK*qty,costK:avgK*qty,pnlK:(curK-avgK)*qty,ret:curK/avgK-1,beUp:avgK/curK-1,beP:avgK/fx});
-  const R=pos.rules;A.lossOver=A.ret*100<=R.maxLoss;A.buysLeft=Math.max(0,R.maxAvgDown-R.adc);
+  const R=pos.rules;A.lossRaw=A.ret*100<=R.maxLoss;A.noCut=!!pos.noCut;A.lossOver=A.lossRaw&&!A.noCut;A.buysLeft=Math.max(0,R.maxAvgDown-R.adc);
   // 기술 + AI
   let score=0,atr=price*0.03,sr=null,T=null,nn=null;
   if(P.length>=61){
@@ -391,13 +394,27 @@ function analyze(pos,data){
   A.q2=A.buysLeft>=2?(cash>0?Math.floor(cash*0.4/(A.e2*fx)):base):0;
   A.na1=(qty+A.q1)>0?(avgK*qty+A.q1*A.e1*fx)/(qty+A.q1):avgK;
   A.newAvgK=(qty+A.q1+A.q2)>0?(avgK*qty+A.q1*A.e1*fx+A.q2*A.e2*fx)/(qty+A.q1+A.q2):avgK;
-  A.avgOK=A.buysLeft>0&&!A.lossOver&&act!=='TRIM'&&act!=='CUT';
+  A.avgOK=A.buysLeft>0&&!A.lossOver&&act!=='TRIM'&&act!=='CUT'&&!(A.noCut&&A.W&&A.W.stage==='broken'&&A.W.bottom<60);
   if(A.avgOK){const lastBuy=A.q2?A.e2:A.q1?A.e1:null;if(lastBuy)A.stop=rt(Math.min(A.stop,lastBuy-0.8*atr))}
   // 매도 수량
   const r1p=act==='CUT'||act==='TRIM'?0.5:0.3;const iq=x=>qty>=1?Math.max(1,Math.floor(qty*x)):+(qty*x).toFixed(4);
   A.s1r=r1p;A.s1q=iq(r1p);A.s2r=0.3;A.s2q=Math.min(iq(0.3),Math.max(0,qty-A.s1q));
   A.stopQ=Math.max(0,qty-A.s1q-A.s2q)>0?+(qty-A.s1q-A.s2q).toFixed(4):iq(0.5);
   A.ruleStopK=avgK*(1+R.maxLoss/100);
+  // 본전 회복 예측 (장기 기대수익 + AI 단기 방향 + 120일 변동성)
+  if(A.beP>price*1.001&&P.length>30){
+    const lr2=[];for(let i=Math.max(1,P.length-120);i<P.length;i++)lr2.push(Math.log(P[i].c/P[i-1].c));const m2=avg(lr2);
+    const sL=Math.max(0.006,Math.sqrt(avg(lr2.map(x=>(x-m2)**2)))||0.025);
+    const muL=Math.log(1.07)/252+(nn?(nn.p[1]-nn.p[2])*nn.thr/nn.H*nn.rel*20/252:0)+(A.G?A.G.tilt*0.02/252:0);
+    const tp=(target,T)=>{let a=Math.log(target/price),m=muL;if(a<0){a=-a;m=-m}const sT=sL*Math.sqrt(T);const e=clamp(2*m*a/(sL*sL),-50,50);return clamp(ncdf((-a+m*T)/sT)+Math.exp(e)*ncdf((-a-m*T)/sT),0,1)};
+    const med=t=>{for(let T=5;T<=756;T+=5)if(tp(t,T)>=0.5)return T;return null};
+    const H=[[63,'3개월'],[126,'6개월'],[252,'1년'],[504,'2년']].map(([T,l])=>({l,p:tp(A.beP,T)}));
+    const addQ=(A.q1||0)+(A.q2||0);const beP2=addQ>0&&A.avgOK?A.newAvgK/fx:null;
+    const dt=T=>{if(T==null)return null;const d=new Date();d.setDate(d.getDate()+Math.round(T*365/252));return d};
+    const half=T=>T==null?null:T;
+    A.rec={H,med:half(med(A.beP)),date:dt(med(A.beP)),beP2,med2:beP2?med(beP2):null,date2:beP2?dt(med(beP2)):null,
+      p1y2:beP2?tp(beP2,252):null,lo3:price*Math.exp(muL*63-sL*Math.sqrt(63)),hi3:price*Math.exp(muL*63+sL*Math.sqrt(63)),sig:sL,addQ};
+  }
   return A;
 }
 function ncdf(x){const t=1/(1+0.3275911*Math.abs(x)/Math.SQRT2);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x/2);return 0.5*(1+(x>=0?y:-y))}
@@ -459,9 +476,9 @@ function renderOut(){
    <div class="pg${sellHot?' hot':''}"><div class="pt">💰 매도 ${sellHot?'<span class="tag dn">우선</span>':'<span class="tag warn">반등 시</span>'}</div>
      <div class="pr"><span>1차</span><b class="up">${f(A.t1)}${kw(A.t1)}</b><b>${A.s1q}주</b><span class="s">보유 ${Math.round(A.s1r*100)}%</span>${pr(A.t1)}</div>
      ${A.s2q>0?`<div class="pr"><span>2차</span><b class="up">${f(A.t2)}${kw(A.t2)}</b><b>${A.s2q}주</b><span class="s">${A.t2be?'본전 탈출':'다음 저항선'}</span>${pr(A.t2)}</div>`:''}
-     <div class="pr"><span>손절</span><b class="dn">${f(A.stop)}${kw(A.stop)}</b><b>${A.stopQ}주</b><span class="s">종가 이탈 시</span>${pr(A.stop)}</div>
+     <div class="pr"><span>${A.noCut?'방어선':'손절'}</span><b class="dn">${f(A.stop)}${kw(A.stop)}</b><b>${A.noCut?"-":A.stopQ+"주"}</b><span class="s">${A.noCut?'이탈 시 물타기 중단':'종가 이탈 시'}</span>${pr(A.stop)}</div>
    </div>
-   <div class="pn">${A.act==='BUY'?'👉 물타기 1차부터 지정가로 걸어두고, 1차 매도가 오면 일부 회수':A.act==='HOLD'?`👉 지금은 대기. ${f(A.up)} 돌파 시 물타기, ${f(A.down)} 이탈 시 축소`:'👉 물타기보다 반등 매도가 먼저. 손절선은 꼭 지키기'}${p.cash?'':' · 물타기 수량은 보유의 30% 기준(가용현금 입력 시 자동 조정)'}</div>
+   <div class="pn">${A.act==='BUY'?'👉 물타기 1차부터 지정가로 걸어두고, 1차 매도가 오면 일부 회수':A.act==='HOLD'?(A.noCut?`👉 지금은 대기. ${f(A.up)} 돌파 또는 물타기 조건 3개 충족 시 1차, ${f(A.down)} 이탈하면 물타기 보류`:`👉 지금은 대기. ${f(A.up)} 돌파 시 물타기, ${f(A.down)} 이탈 시 축소`):'👉 물타기보다 반등 매도가 먼저. 손절선은 꼭 지키기'}${p.cash?'':' · 물타기 수량은 보유의 30% 기준(가용현금 입력 시 자동 조정)'}</div>
   </div>`;
   o.innerHTML=`<div class="card">
     <div class="vrow"><span class="badge ${bc}">${lab}</span><div class="vname"><small style="font-size:13px">${f(A.price)}${A.kr?'':` (${won(A.curK)})`} · ${last} 기준${fxs}</small></div></div>
@@ -474,10 +491,48 @@ function renderOut(){
     <canvas id="spark"></canvas>
     ${wave}
     ${plan}
+    ${recHTML(A,p)}
     ${A.lossOver?`<div class="alert" style="margin-top:6px">⚠ 손실 ${pct(A.ret)} — 정한 허용선 ${p.rules.maxLoss}% 초과. 물타기 금지, 규칙대로 정리 검토.</div>`:''}
     <details id="more"><summary>자세히 · 물타기 계산 · 설정 ▾</summary>${moreHTML(A)}</details>
   </div>`;
   drawSpark(A);bindMore(A);
+}
+function recHTML(A,p){
+  const r=A.rec;if(!r)return '';const f=A.fmt;const W=A.W;
+  const ym=d=>d?`${d.getFullYear()}년 ${d.getMonth()+1}월쯤`:'3년 넘게 걸릴 수 있음';
+  const pc=v=>v>=0.5?'up':v>=0.3?'warn':'dn';
+  let timing='',tc='warn';
+  const st=W?W.stage:'';const z=W&&W.zone?`${f(W.zone[0])}~${f(W.zone[1])}`:`${f(A.e2)} 부근`;
+  if(!W){timing='차트 이력이 부족해 타이밍 판단이 어려워요. 한 번에 사지 말고 나눠서.';}
+  else if(st==='impulse'){timing='상승 파동 중 — 지금은 물타기보다 보유. 눌림이 올 때까지 기다리세요.';tc='mut'}
+  else if(st==='A'){timing=`A파 하락 중 — 아직 이릅니다. B 반등·C 하락 뒤 ${z}에서 1차가 유리해요.`;tc='dn'}
+  else if(st==='B'){timing=`B파 반등 중 — C파 하락이 남았을 수 있어요. 지금 말고 ${z}까지 기다리기.`;tc='dn'}
+  else if(st==='C'){timing=`C파 막바지 — 바닥 구간 ${z}에서 1차, 20일선 위로 올라서면 2차.`;tc='up'}
+  else if(st==='postC'){timing=`C파 이후 반등 시작 — 눌림(지지 ${f(A.down)}) 때 1차, 전 고점 돌파 실패 시 추가 매수 보류.`;tc='up'}
+  else if(st==='broken'){timing=`추세 붕괴 — 새 바닥 확인 전 물타기 금지. 바닥 신호 60점↑ 될 때까지 대기.`;tc='dn'}
+  const I=A.I,n=A.P.length,ck=[];
+  if(I){ck.push([W&&W.bottom>=60,`바닥 신호 60점↑ (현재 ${W?W.bottom:0})`]);
+    const rr=I.rsi.slice(-10);ck.push([rr.some(v=>v<35)&&rr[rr.length-1]>=35,'RSI 과매도 후 반등']);
+    ck.push([A.price>I.s20[n-1],'20일선 위로 회복']);ck.push([I.hist[n-1]>I.hist[n-2],'하락 힘 둔화(MACD)'])}
+  const okN=ck.filter(c=>c[0]).length;
+  return `<div class="wv" style="margin-top:8px">
+   <div class="ph"><b>🧭 회복 전략</b><button type="button" class="sm ghost" id="noCutT" style="min-height:34px;font-size:12.5px;padding:2px 10px">${A.noCut?'✅ 손절 안 함 모드':'손절 안 함 모드 켜기'}</button></div>
+   <div class="rc"><div><span class="mut">본전가</span><b class="warn">${f(A.beP)}</b><small>+${((A.beP/A.price-1)*100).toFixed(0)}% 필요</small></div>
+     <div><span class="mut">예상 본전 시기</span><b>${ym(r.date)}</b><small>50% 확률 기준</small></div></div>
+   <div class="hz">${r.H.map(h=>`<div><span>${h.l} 안에</span><b class="${pc(h.p)}">${Math.round(h.p*100)}%</b></div>`).join('')}</div>
+   ${r.beP2?`<div class="ai">💧 계획대로 물타기(${r.addQ}주) 하면 본전가 <b class="info">${f(r.beP2)}</b> → <b class="up">${ym(r.date2)}</b> (1년 안 ${Math.round(r.p1y2*100)}%)</div>`:''}
+   <div class="ai">📈 3개월 뒤 예상 범위(68%): <b>${f(r.lo3)} ~ ${f(r.hi3)}</b></div>
+   <div class="sec" style="margin:8px 0 2px">💧 물타기 타이밍 — 조건 ${okN}/${ck.length} 충족</div>
+   <div class="ai ${tc}" style="margin-top:0">${esc(timing)}</div>
+   <div class="mini">${ck.map(c=>`<span>${c[0]?'✅':'⬜'} ${esc(c[1])}</span>`).join('')}</div>
+   <div class="sec" style="margin:8px 0 2px">🔁 버티기 요령</div>
+   <ul class="tips">
+     <li>조건 3개 이상 충족될 때만 물타기, 한 번에 다 사지 말고 1·2차로 나누기</li>
+     <li>반등 1차 목표 ${f(A.t1)}에서 <b>물타기한 수량만</b> 팔면 평단이 내려가요(회전 매매)</li>
+     <li>신용·대출·생활비로 물타기 금지 · 이 종목 비중이 커지면 다른 종목으로 분산</li>
+   </ul>
+   <div class="hint">장기 기대수익(연 7%)+AI 방향+최근 120일 변동성(일 ${(r.sig*100).toFixed(1)}%)으로 계산한 확률이에요. 기업 실적이 나빠지면 회복이 더 늦어질 수 있어요.</div>
+  </div>`;
 }
 function moreHTML(A){
   const p=A.pos,f=A.fmt;
@@ -627,6 +682,7 @@ function suggest(){const e=$('#iName'),box=$('#sug');if(!e||!box)return;const q=
 function bindGo(){const b=$('#btnGo');if(b)b.onclick=go;const ni=$('#iName');if(ni)ni.oninput=suggest;['iName','iQty','iAvg','iCash'].forEach((id,i,a)=>{const e=$('#'+id);if(e)e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();const nx=$('#'+a[i+1]);if(nx)nx.focus();else{e.blur();go()}}}})}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.id==='noCutT'){const p=cur();p.noCut=!p.noCut;save();renderAll(true);return}
   if(t.dataset.view){setView(t.dataset.view);return}
   if(t.dataset.mk){RMK=t.dataset.mk;renderRank();return}
   if(t.id==='rkRe'){RANK=null;runRank(true);return}
