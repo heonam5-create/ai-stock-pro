@@ -70,6 +70,9 @@ jobs:
           restore-keys: snap-
       - name: 네이버 시세 스냅샷 수집
         run: python3 tools/pwa/snapshot.py snapcache data
+      - name: 차트용 5분봉 수집 (장 열린 시장만, 실패해도 배포 계속)
+        continue-on-error: true
+        run: python3 tools/pwa/intraday.py snapcache data
       - name: 사이트 조립
         env:
           PROXY_URL: ${{ needs.proxy.outputs.url != '' && needs.proxy.outputs.url || vars.PWA_PROXY_URL }}

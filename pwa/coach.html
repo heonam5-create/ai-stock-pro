@@ -640,13 +640,19 @@ function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="chint">두 손가락으로 확대·축소 · 끌어서 이동 · 누르면 상세 · 두 번 누르면 처음으로</div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
+function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
 async function loadIntraday(sym,tf){
-  const k=sym+tf;const c=IDC[k];if(c&&Date.now()-c.at<60000)return c.bars;
+  const k=sym+tf;const c=IDC[k];if(c&&Date.now()-c.at<60000){LASTSRC=c.src;return c.bars}
+  try{const j=await siteGet('data/snapshot/intra/'+encodeURIComponent(sym)+'.json?t='+Math.floor(Date.now()/60000),10000);
+    if(j&&Array.isArray(j.bars)&&j.bars.length>10){const b5=j.bars.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]||0}));const bars=aggMin(b5,parseInt(tf));
+      const at=new Date(j.at*1000);const src=`${tf.replace('m','분봉')} · ${j.src.replace(' 5분봉','')} · 장중 20분마다 갱신 (수집 ${at.getHours()}:${String(at.getMinutes()).padStart(2,'0')})`;
+      IDC[k]={at:Date.now(),bars,src};LASTSRC=src;return bars}}catch(e){}
   const ys=/\.(KS|KQ)$/.test(sym)?sym:sym.replace(/\./g,'-');const rg={'5m':'5d','15m':'1mo','60m':'3mo'}[tf];
   const j=await viaProxies(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?range=${rg}&interval=${tf}`);
   const r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r)throw new Error('no data');const q=r.indicators.quote[0],off=(r.meta&&r.meta.gmtoffset)||0;const out=[];
   (r.timestamp||[]).forEach((t,i)=>{const cc=q.close[i];if(cc==null)return;const o=q.open[i]??cc;out.push({t:t+off,o,h:Math.max(q.high[i]??cc,o,cc),l:Math.min(q.low[i]??cc,o,cc),c:cc,v:q.volume[i]||0})});
-  if(out.length<10)throw new Error('short');IDC[k]={at:Date.now(),bars:out};return out}
+  if(out.length<10)throw new Error('short');const src=tf.replace('m','분봉')+' · Yahoo (지연 가능)';IDC[k]={at:Date.now(),bars:aggMin(out,1)&&out,src};LASTSRC=src;return out}
+let LASTSRC='';
 function mountChart(id,A,sym){
   const root=document.getElementById(id);if(!root)return;const old=CHARTS[id];
   const ch={id,root,A,sym,tf:old&&old.sym===sym?old.tf:'D',bars:A.P,start:0,count:0,cross:-1,src:'',ptrs:new Map(),g0:null,lastTap:0,timer:null};
@@ -657,8 +663,8 @@ async function setTF(ch,tf,first){
   ch.tf=tf;ch.cross=-1;clearInterval(ch.timer);const msg=ch.root.querySelector('.cmsg');msg.textContent='';
   if(tf==='D'){ch.bars=ch.A.P;ch.src='일봉 · '+(ch.A.data&&ch.A.data.src?'네이버 금융 스냅샷':'수동')}
   else if(tf==='W'||tf==='M'){ch.bars=aggBars(ch.A.P,tf);ch.src=(tf==='W'?'주봉':'월봉')+' (일봉 합산)'}
-  else{msg.textContent='분봉 불러오는 중…';drawChart(ch);try{ch.bars=await loadIntraday(ch.sym,tf);ch.src=tf.replace('m','분봉')+' · Yahoo (지연 가능) · 1분마다 갱신';msg.textContent='';
-      ch.timer=setInterval(async()=>{if(!document.body.contains(ch.root)){clearInterval(ch.timer);return}try{const b=await loadIntraday(ch.sym,tf);const atEnd=ch.start+ch.count>=ch.bars.length;ch.bars=b;if(atEnd)ch.start=Math.max(0,b.length-ch.count);drawChart(ch)}catch(e){}},60000)}
+  else{msg.textContent='분봉 불러오는 중…';drawChart(ch);try{ch.bars=await loadIntraday(ch.sym,tf);ch.src=LASTSRC;msg.textContent='';
+      ch.timer=setInterval(async()=>{if(!document.body.contains(ch.root)){clearInterval(ch.timer);return}try{const b=await loadIntraday(ch.sym,tf);ch.src=LASTSRC;const atEnd=ch.start+ch.count>=ch.bars.length;ch.bars=b;if(atEnd)ch.start=Math.max(0,b.length-ch.count);drawChart(ch)}catch(e){}},60000)}
     catch(e){ch.bars=[];msg.innerHTML='분봉 서버가 응답하지 않아요.<br>일봉으로 보거나 잠시 후 다시 눌러 주세요.'}}
   const n=ch.bars.length;ch.count=Math.min(n,tf==='D'?(ch.A.W&&n-ch.A.W.Lm.i<=200?Math.max(60,n-Math.max(0,ch.A.W.Lm.i-5)):Math.min(n,ch.A.W&&n-ch.A.W.Hm.i<=160?n-ch.A.W.Hm.i+15:120)):tf==='M'?n:tf==='W'?Math.min(n,60):80);ch.count=Math.max(Math.min(n,15),ch.count);ch.start=Math.max(0,n-ch.count);drawChart(ch)}
 function niceTicks(lo,hi,n){const r=hi-lo;const st=Math.pow(10,Math.floor(Math.log10(r/n)));const m=[1,2,2.5,5,10,20,25,50].find(x=>r/(x*st)<=n+1)*st;const out=[];for(let v=Math.ceil(lo/m)*m;v<=hi;v+=m)out.push(v);return out}
