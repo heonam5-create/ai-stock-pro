@@ -195,7 +195,7 @@ function save(){store.set(POS_KEY,D);store.set(CACHE_KEY,CACHE)}
 /* ---------- 네트워크 (무료 소스 + 우회) ---------- */
 async function tget(url,ms,asText){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||9000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return asText?await r.text():await r.json()}finally{clearTimeout(t)}}
 const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
-async function viaProxies(u,asText){let last;for(const p of PROXIES){try{return await tget(p(u),9000,asText)}catch(e){last=e}}throw last||new Error('fail')}
+async function viaProxies(u,asText,ms){/* 여러 우회 서버를 동시에 시도해 가장 먼저 성공한 것 사용 */return Promise.any(PROXIES.map(p=>tget(p(u),ms||7000,asText))).catch(()=>{throw new Error('fail')})}
 const SITE='https://heonam5-create.github.io/ai-stock-pro/';
 const BASES=(location.protocol.startsWith('http')&&location.pathname.includes('/ai-stock-pro/'))?['',SITE]:[SITE];
 async function siteGet(path,ms){let last;for(const b of BASES){try{return await tget(b+path,ms||9000)}catch(e){last=e}}throw last}
@@ -225,18 +225,20 @@ async function resolveSym(q){
 function barsFromYahoo(j){const r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r)throw new Error('no data');const q=r.indicators.quote[0];const out=[];
   (r.timestamp||[]).forEach((t,i)=>{const c=q.close[i];if(c==null||!isFinite(c))return;const o=q.open[i]??c;out.push({d:ymd(new Date(t*1000)),o,h:Math.max(q.high[i]??c,o,c),l:Math.min(q.low[i]??c,o,c),c,v:q.volume[i]||0})});
   if(out.length<5)throw new Error('short');if(r.meta&&r.meta.currency==null&&!out.length)throw new Error('bad');return {prices:out,currency:r.meta&&r.meta.currency,name:r.meta&&(r.meta.shortName||r.meta.longName),price:r.meta&&r.meta.regularMarketPrice}}
-async function loadSnap(sym){const b=await siteGet('data/snapshot/bars/'+encodeURIComponent(sym)+'.json',10000);if(!Array.isArray(b)||b.length<5)throw new Error('none');
+async function loadSnap(sym){const f=encodeURIComponent(sym)+'.json';const b=await siteGet('data/snapshot/bars/'+f,8000).catch(()=>siteGet('data/snapshot/lb/'+f,8000));if(!Array.isArray(b)||b.length<5)throw new Error('none');
   const prices=b.map(x=>{const d=String(x[0]);return {d:d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8),o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]||0}}).filter(x=>x.c>0);
   return {prices,currency:/\.(KS|KQ)$/i.test(sym)?'KRW':'USD',src:'네이버 금융 일봉 스냅샷 (ai-stock-pro, 지연)',sym}}
 async function loadPrices(sym,alt,ysym){
   let snap=null;try{snap=await loadSnap(sym)}catch(e){if(alt){try{snap=await loadSnap(alt)}catch(e2){}}}
   if(snap)return snap;
   if(ysym)sym=ysym;
-  const tryY=async s=>{for(const h of ['query1','query2']){try{return Object.assign(barsFromYahoo(await viaProxies(`https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1y&interval=1d`)),{src:'Yahoo Finance (무료·지연)',sym:s})}catch(e){}}return null};
-  let r=await tryY(sym);if(!r&&alt)r=await tryY(alt);if(!r)r=await tryY(sym);if(r)return r;
-  if(!/\.(KS|KQ)$/i.test(sym)){try{const txt=await viaProxies(`https://stooq.com/q/d/l/?s=${sym.toLowerCase()}.us&i=d`,true);if(!/^Date,Open/i.test(txt.trim()))throw new Error('bad');const L=txt.trim().split(/\r?\n/).slice(1).map(l=>l.split(',')).filter(a=>a.length>=5&&isFinite(+a[4]));
-    if(L.length>5){const prices=L.slice(-260).map(a=>({d:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[5]||0}));return {prices,currency:'USD',src:'Stooq (무료·일봉)',sym}}}catch(e){}}
-  return null;
+  const ys=/\.(KS|KQ)$/i.test(sym)?sym:sym.replace(/\./g,'-');
+  const yq=async s2=>Object.assign(barsFromYahoo(await viaProxies(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s2)}?range=1y&interval=1d`)),{src:'Yahoo Finance (무료·지연)',sym:s2});
+  const tasks=[yq(ys)];if(alt)tasks.push(yq(alt));
+  if(!/\.(KS|KQ)$/i.test(sym))tasks.push((async()=>{const txt=await viaProxies(`https://stooq.com/q/d/l/?s=${ys.toLowerCase()}.us&i=d`,true);if(!/^Date,Open/i.test(txt.trim()))throw new Error('bad');
+    const L=txt.trim().split(/\r?\n/).slice(1).map(l=>l.split(',')).filter(a=>a.length>=5&&isFinite(+a[4]));if(L.length<5)throw new Error('short');return {prices:L.slice(-260).map(a=>({d:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[5]||0})),currency:'USD',src:'Stooq (무료·일봉)',sym}})());
+  const timeout=new Promise(r=>setTimeout(()=>r(null),9000));
+  return Promise.race([Promise.any(tasks).catch(()=>null),timeout]);
 }
 const FX_FALLBACK={fx:1314,src:'내장 기준환율(2026-12-07, 자동 조회 실패 시)'};
 async function loadFx(){
@@ -978,7 +980,7 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym){boxSel=boxSel||'#rankBod
      <button type="button" class="pri" id="rkHold" data-sym="${esc(sym)}">이 종목 보유 중이에요 → 내 물린 종목으로 분석</button>
      <div class="hint">신경망(전체 종목 학습)+파동+지표로 계산한 참고 가격이에요. 확률이지 보장이 아니며, 손절가는 꼭 지키세요.</div>`;
     mountChart(cid,A,sym);
-  }catch(e){rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}<div class="alert w">${esc(nm)} 차트를 불러오지 못했어요. 시가총액 상위 약 650종목은 항상 볼 수 있고, 그 밖의 종목은 시세 서버 상태에 따라 안 열릴 수 있어요.</div>`}
+  }catch(e){rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}<div class="alert w">${esc(nm)} 차트를 불러오지 못했어요. 코스피 전 종목·코스닥 상위 1,000·미국 상위 2,000 종목은 바로 열려요(처음 몇 시간은 채우는 중). 그 밖의 종목은 무료 시세 서버 상태에 따라 안 열릴 수 있어요.</div>`}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');

@@ -73,6 +73,9 @@ jobs:
       - name: 차트용 5분봉 수집 (장 열린 시장만, 실패해도 배포 계속)
         continue-on-error: true
         run: python3 tools/pwa/intraday.py snapcache data
+      - name: 종목 보기용 일봉 확장 (약 4,000종목, 실행마다 4분씩 채움)
+        continue-on-error: true
+        run: python3 tools/pwa/lookup_bars.py snapcache data 240
       - name: 사이트 조립
         env:
           PROXY_URL: ${{ needs.proxy.outputs.url != '' && needs.proxy.outputs.url || vars.PWA_PROXY_URL }}
