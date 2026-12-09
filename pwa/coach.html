@@ -103,7 +103,7 @@ details>summary::-webkit-details-marker{display:none}
 .hz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}.hz>div{background:#1E293B;border-radius:8px;padding:4px;text-align:center}.hz span{display:block;font-size:11px;color:var(--mut)}.hz b{font-size:16px}
 .tips{margin:2px 0 4px;padding-left:18px;font-size:13px;line-height:1.5}
 .wz{font-size:13px;margin-top:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.seg button{min-height:44px;font-size:15px}.seg button.on{background:var(--info);color:#0F172A;border-color:var(--info)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.seg button{min-height:44px;font-size:14px;padding:6px 4px}.seg button.on{background:var(--info);color:#0F172A;border-color:var(--info)}
 .mk{display:flex;gap:6px;margin-bottom:8px}.mk button{flex:1;min-height:40px;font-size:14px}.mk button.on{border-color:var(--info);color:var(--info)}
 .rk{display:grid;grid-template-columns:28px minmax(0,1fr) 92px;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid rgba(51,65,85,.6);cursor:pointer}
 .rk:first-child{border-top:0}.rk .n{font-size:16px;font-weight:800;color:var(--info);text-align:center}.rk .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere}.rk .sub{font-size:11.5px;color:var(--mut);line-height:1.35}
@@ -134,8 +134,11 @@ details>summary::-webkit-details-marker{display:none}
 <body>
 <div class="app">
   <div class="hd"><b style="display:flex;align-items:center;gap:8px"><img src="icons/coach-192.png" alt="" width="28" height="28" style="border-radius:7px" onerror="this.remove()">물린 주식 코치</b><span>종목·수량·원화 평단만 입력</span></div>
-  <div class="seg"><button type="button" class="on" data-view="mine">📉 내 물린 종목</button><button type="button" data-view="rank">🏆 AI 추천 TOP</button></div>
+  <div class="seg"><button type="button" class="on" data-view="mine">📉 내 물린 종목</button><button type="button" data-view="look">🔍 종목 보기</button><button type="button" data-view="rank">🏆 AI 추천</button></div>
   <div id="rankView" style="display:none"></div>
+  <div id="lookView" style="display:none"><div class="card"><div class="ph"><b>🔍 종목 보기</b><span class="mut">수량·평단 없이 분석만</span></div>
+    <div style="display:flex;gap:6px"><input id="lkName" placeholder="종목명 또는 티커 (예: 엔비디아, 005930)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" style="flex:1"><button type="button" id="lkGo" class="sm" style="min-width:56px;background:var(--info);color:#0F172A;border-color:var(--info)">보기</button></div>
+    <div class="sug" id="lkSug"></div><div class="sug" id="lkRecent"></div><div id="lookBody" style="margin-top:6px"></div></div></div>
   <div id="mineView">
   <div class="chips" id="chips"></div>
 
@@ -865,7 +868,18 @@ function renderRank(){
      <div class="pv"><b>${Math.round(x.pUp*100)}%</b><small>오를 확률<br>(±${(x.k*100).toFixed(0)}%·20일)</small></div></div>`).join('')+
    `<div class="hint" style="margin-top:8px">오를 확률 = 20거래일 안에 +X%에 −X%보다 먼저 닿을 확률(전체 종목 신경망 60% + 파동 바닥 신호 20% + 지표 20%). 과거 패턴 기반 참고용이며 수익을 보장하지 않아요. 한 종목에 몰빵하지 마세요.</div>`;
 }
-function setView(v){VIEW=v;$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$('#mineView').style.display=v==='mine'?'':'none';$('#rankView').style.display=v==='rank'?'':'none';if(v==='rank')renderRank()}
+function setView(v){VIEW=v;$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$('#mineView').style.display=v==='mine'?'':'none';$('#rankView').style.display=v==='rank'?'':'none';$('#lookView').style.display=v==='look'?'':'none';if(v==='rank')renderRank();if(v==='look'){renderRecent();loadLists().catch(()=>{})}}
+function renderRecent(){const r=store.get('mulin_recent')||[];$('#lkRecent').innerHTML=r.length?'<span class="tiny" style="align-self:center">최근:</span>'+r.map(x=>`<button type="button" data-look="${esc(x.sym)}" data-nm="${esc(x.name)}">${esc(x.name)}</button>`).join(''):''}
+function lookSuggest(){const e=$('#lkName'),box=$('#lkSug');const q=e.value.trim().toLowerCase().replace(/\s+/g,'');if(!q){box.innerHTML='';return}
+  const hits=[];const seen=new Set();Object.entries(NAMES).forEach(([k,v])=>{if(hits.length<6&&!seen.has(v)&&((/[가-힣]/.test(k)&&k.includes(q))||v.toLowerCase().startsWith(q))){seen.add(v);hits.push([/[가-힣]/.test(k)?k:(DISP[v]||v),v])}});
+  if(LISTS)listFind(e.value).slice(0,10).forEach(x=>{if(hits.length<8&&!seen.has(x.sym)){seen.add(x.sym);hits.push([x.name,x.sym])}});
+  box.innerHTML=hits.map(([n,v])=>`<button type="button" data-look="${esc(v)}" data-nm="${esc(n)}">${esc(n)} <span class="mut">${esc(v.replace(/\.(KS|KQ)$/,''))}</span></button>`).join('')}
+async function doLook(sym,nm){
+  $('#lkSug').innerHTML='';const body=$('#lookBody');
+  if(!sym){const q=$('#lkName').value.trim();if(!q)return;body.innerHTML='<div class="load"><div class="spin"></div>종목 찾는 중…</div>';const r=await resolveSym(q);if(r.fail){body.innerHTML=`<div class="alert w">'${esc(q)}'을(를) 찾지 못했어요. 영문 티커로 넣어 주세요.</div>`;return}sym=r.sym;nm=r.name;var ys=r.ysym}
+  $('#lkName').value=nm||sym;const rec=(store.get('mulin_recent')||[]).filter(x=>x.sym!==sym);rec.unshift({sym,name:nm||sym});store.set('mulin_recent',rec.slice(0,8));renderRecent();
+  await modelP;await openDetail(sym,'#lookBody','cl',false,nm,ys);
+}
 
 /* ---------- 동작 ---------- */
 function showLoading(msg){$('#out').innerHTML=`<div class="card load"><div class="spin"></div>${esc(msg)}</div>`}
@@ -905,6 +919,8 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='noCutT'){const p=cur();p.noCut=!p.noCut;save();renderAll(true);return}
   if(t.dataset.view){setView(t.dataset.view);return}
+  if(t.dataset.look){doLook(t.dataset.look,t.dataset.nm);return}
+  if(t.id==='lkGo'){doLook();return}
   if(t.dataset.mk){RMK=t.dataset.mk;renderRank();return}
   if(t.id==='rkRe'){RANK=null;runRank(true);return}
   if(t.dataset.pick){$('#iName').value=t.dataset.pick;$('#sug').innerHTML='';$('#iQty').focus();return}
@@ -917,11 +933,11 @@ document.addEventListener('click',async e=>{
 });
 let FXNOW=null;
 async function getFx(){if(FXNOW)return FXNOW;const c=Object.values(CACHE).find(x=>x&&x.fx&&x.fx>100&&!x.fxFb);if(c)return FXNOW=c.fx;const f=await loadFx();return FXNOW=f.fx}
-async function openDetail(sym){
-  const rb=$('#rankBody');if(!rb)return;const nm=nameOf(sym);const kr=/\.(KS|KQ)$/.test(sym);
+async function openDetail(sym,boxSel,cid,back,nm0,ysym){boxSel=boxSel||'#rankBody';cid=cid||'cd';if(back==null)back=true;
+  const rb=$(boxSel);if(!rb)return;const nm=nm0||nameOf(sym);const kr=/\.(KS|KQ)$/.test(sym);
   rb.innerHTML=`<div class="load"><div class="spin"></div>${esc(nm)} 신경망·파동 분석 중…</div>`;window.scrollTo({top:0});
   try{
-    const [snap,fx]=await Promise.all([loadSnap(sym),kr?Promise.resolve(1):getFx()]);
+    const [snap,fx]=await Promise.all([loadPrices(sym,null,ysym||(LISTS&&(LISTS.find(x=>x.sym===sym)||{}).ysym)),kr?Promise.resolve(1):getFx()]);if(!snap||!snap.prices||snap.prices.length<5)throw new Error('no data');
     const P=snap.prices,price=P[P.length-1].c;
     const pos={id:'tmp',sym,name:nm,qty:1,avgK:price*fx,cash:0,rules:{maxLoss:-100,adc:0,maxAvgDown:2}};
     const A=analyze(pos,{prices:P,fx,currency:kr?'KRW':'USD',sym,src:snap.src});
@@ -939,10 +955,10 @@ async function openDetail(sym){
     else{vd='✋ 매수 보류';vc='b-dn';vtxt='하락 우위·추세 약함 — 지금은 지켜보기'}
     A.plan=[{v:b1,c:'#34D399',t:'매수1'},{v:b2,c:'#34D399',t:'매수2'},{v:t1,c:'#F87171',t:'매도1'},{v:t2,c:'#F87171',t:'매도2'},{v:stop,c:'#94A3B8',t:'손절'}];
     const row=(lab,cls,v,qty,why,pr)=>`<div class="pr"><span>${lab}</span><b class="${cls}">${f(v)}${kr?'':`<br><small>${won(v*fx)}</small>`}</b><b style="font-size:12.5px">${qty}</b><span class="s">${why}</span><span class="pp">${pr}</span></div>`;
-    rb.innerHTML=`<button type="button" class="sm ghost" id="rkBack">← 순위로</button>
+    rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}
      <div class="vrow" style="margin-top:6px"><span class="badge ${vc}" style="font-size:16px">${vd}</span><div class="vname"><b>${esc(nm)} <span class="mut" style="font-size:12px">${esc(sym.replace(/\.(KS|KQ)$/,''))}</span></b><small>${f(price)}${kr?'':` (${won(price*fx)})`} · ${P[P.length-1].d.slice(5).replace('-','/')} 기준</small></div></div>
      <div class="why">${esc(vtxt)}</div>
-     ${chartHTML('cd')}
+     ${chartHTML(cid)}
      ${infoGrid(A,sym)}
      ${W?`<div class="wv"><div class="wst">🌊 ${esc(W.stageTxt)}</div>
        <div class="wrow"><span>바닥 신호</span><div class="pbar"><i style="width:${bot}%;background:var(--${bot>=60?'up':bot>=35?'warn':'dn'})"></i></div><b>${bot}점</b></div>
@@ -959,10 +975,10 @@ async function openDetail(sym){
         ${row('3차','up',t3,'30%',`${t3lab} · ${pct(t3/avgIn-1)}`,tc(t3))}
         ${row('손절','dn',stop,'전량',`종가 이탈 시 · ${pct(stop/avgIn-1)}`,tc(stop))}</div>
       <div class="pn">⚖ 손익비 <b class="${rr>=1.5?'up':rr>=1?'warn':'dn'}">1 : ${rr.toFixed(1)}</b> ${rr>=1.5?'(좋음)':rr>=1?'(보통)':'(불리 — 비중 작게)'} · 수량 비중은 1차·2차 각각 50%</div></div>
-     <button type="button" class="pri" id="rkHold" data-sym="${esc(sym)}">이 종목 이미 보유 중 → 내 종목으로 분석</button>
+     <button type="button" class="pri" id="rkHold" data-sym="${esc(sym)}">이 종목 보유 중이에요 → 내 물린 종목으로 분석</button>
      <div class="hint">신경망(전체 종목 학습)+파동+지표로 계산한 참고 가격이에요. 확률이지 보장이 아니며, 손절가는 꼭 지키세요.</div>`;
-    mountChart('cd',A,sym);
-  }catch(e){rb.innerHTML=`<button type="button" class="sm ghost" id="rkBack">← 순위로</button><div class="alert w">${esc(nm)} 차트를 불러오지 못했어요.</div>`}
+    mountChart(cid,A,sym);
+  }catch(e){rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}<div class="alert w">${esc(nm)} 차트를 불러오지 못했어요. 시가총액 상위 약 650종목은 항상 볼 수 있고, 그 밖의 종목은 시세 서버 상태에 따라 안 열릴 수 있어요.</div>`}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -973,6 +989,7 @@ document.addEventListener('click',e=>{
 $('#inCard').dataset.form=$('#inCard').innerHTML;
 renderAll();bindGo();setTimeout(()=>loadLists().catch(()=>{}),600);
 const modelP=loadModel().then(()=>{if(cur())renderAll(true)});
+$('#lkName').addEventListener('input',lookSuggest);$('#lkName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();doLook()}});
 if(cur())fetchFor(cur(),!(CACHE[cur().sym]&&/스냅샷|Yahoo|Stooq/.test(CACHE[cur().sym].src||''))).then(()=>renderAll());
 </script>
 </body>
