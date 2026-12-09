@@ -4,7 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F172A">
-<title>물린 주식 코치 · 간단 모드</title>
+<title>물린 주식 코치 · AI 신경망 파동 분석</title>
+<meta name="description" content="종목·수량·평단만 넣으면 물타기 가격, 본전 회복 시기, 지금 사면 오를 종목 TOP까지 AI 신경망이 분석해요. 한국·미국 주식 무료.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="물린 주식 코치">
+<meta property="og:title" content="물린 주식 코치 · AI 신경망 파동 분석">
+<meta property="og:description" content="물타기 가격·수량, 본전 회복 시기 예측, 지금 사면 오를 종목 TOP — 한국·미국 주식 무료">
+<meta property="og:url" content="https://heonam5-create.github.io/ai-stock-pro/coach.html">
+<meta property="og:image" content="https://heonam5-create.github.io/ai-stock-pro/icons/coach-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="물린 주식 코치 — 엘리엇 파동과 바닥 구간 차트">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://heonam5-create.github.io/ai-stock-pro/icons/coach-og.png">
+<link rel="icon" type="image/png" href="icons/coach-192.png">
+<link rel="apple-touch-icon" href="icons/coach-apple.png">
 <style>
 :root{--bg:#0F172A;--card:#1E293B;--in:#0B1324;--line:#334155;--tx:#E2E8F0;--mut:#94A3B8;--up:#34D399;--dn:#F87171;--warn:#FBBF24;--info:#38BDF8}
 *{box-sizing:border-box}
@@ -102,7 +116,7 @@ details>summary::-webkit-details-marker{display:none}
 </head>
 <body>
 <div class="app">
-  <div class="hd"><b>📉 물린 주식 코치</b><span>종목·수량·원화 평단만 입력</span></div>
+  <div class="hd"><b style="display:flex;align-items:center;gap:8px"><img src="icons/coach-192.png" alt="" width="28" height="28" style="border-radius:7px" onerror="this.remove()">물린 주식 코치</b><span>종목·수량·원화 평단만 입력</span></div>
   <div class="seg"><button type="button" class="on" data-view="mine">📉 내 물린 종목</button><button type="button" data-view="rank">🏆 AI 추천 TOP</button></div>
   <div id="rankView" style="display:none"></div>
   <div id="mineView">
