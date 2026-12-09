@@ -510,15 +510,15 @@ function bindMore(A){
   const upd=()=>{p.cash=num($('#cCash').value)||0;const ml=num($('#cML').value);p.rules.maxLoss=isNum(ml)?-Math.abs(ml):-25;p.rules.adc=num($('#cADC').value)||0;const m=num($('#cMAD').value);p.rules.maxAvgDown=isNum(m)?m:2;save()};
   ['cCash','cML','cADC','cMAD'].forEach(id=>$('#'+id).addEventListener('change',()=>{upd();renderAll(true)}));
 }
-function drawSpark(A){
-  const cv=$('#spark');if(!cv)return;const P=A.P;const w=cv.parentElement.clientWidth-24;const h=190,dpr=window.devicePixelRatio||1;
+function drawSpark(A,sel){
+  const cv=$(sel||'#spark');if(!cv)return;const P=A.P;const w=cv.parentElement.clientWidth-24;const h=190,dpr=window.devicePixelRatio||1;
   cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   if(P.length<2){g.fillStyle='#94A3B8';g.font='13px sans-serif';g.textAlign='center';g.fillText('차트 데이터 없음',w/2,h/2);return}
   const W=A.W;let st=Math.max(0,P.length-120);if(W)st=Math.max(0,Math.min(st,W.Lm.i-4));
   const B=P.slice(st),N=B.length;const padR=48,ph=h-12;
   let lo=Math.min(...B.map(b=>b.l)),hi=Math.max(...B.map(b=>b.h));
   const fibs=W?[[0.382,'38.2'],[0.5,'50'],[0.618,'61.8'],[0.786,'78.6']].map(([r,t])=>({v:W.fib(r),t})):[];
-  const extra=[A.beP];if(W&&W.zone)extra.push(W.zone[0]);
+  const extra=A.plan?A.plan.map(x=>x.v):[A.beP];if(W&&W.zone)extra.push(W.zone[0]);
   const range0=hi-lo;extra.forEach(v=>{if(isNum(v)&&v<hi+range0*0.6&&v>lo-range0*0.4){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
   const pd=(hi-lo)*0.06||1;lo-=pd;hi+=pd;
   const cw=(w-padR)/N,x=i=>(i-st)*cw+cw/2,y=v=>(hi-v)/(hi-lo)*(ph-8)+6;
@@ -527,8 +527,9 @@ function drawSpark(A){
   if(W&&W.zone){const y1=y(W.zone[1]),y2=y(W.zone[0]);const x1=x(Math.max(st,P.length-12));g.fillStyle='rgba(251,191,36,.16)';g.fillRect(x1,y1,w-padR-x1,Math.max(3,y2-y1));g.strokeStyle='rgba(251,191,36,.7)';g.strokeRect(x1,y1,w-padR-x1,Math.max(3,y2-y1));g.fillStyle='#FBBF24';g.textAlign='right';g.fillText('바닥 구간',w-padR-3,y1-3)}
   if(cw>=2.2){B.forEach((b,k)=>{const i=st+k,xx=x(i),col=b.c>=b.o?'#34D399':'#F87171';g.strokeStyle=col;g.fillStyle=col;g.beginPath();g.moveTo(xx,y(b.h));g.lineTo(xx,y(b.l));g.stroke();const bw=Math.max(1,cw*0.65),y1=y(Math.max(b.o,b.c)),y2=y(Math.min(b.o,b.c));g.fillRect(xx-bw/2,y1,bw,Math.max(1,y2-y1))})}
   else{g.beginPath();B.forEach((b,k)=>k?g.lineTo(x(st+k),y(b.c)):g.moveTo(x(st),y(b.c)));g.strokeStyle='#94A3B8';g.lineWidth=1.3;g.stroke();g.lineWidth=1}
-  if(isNum(A.beP)&&A.beP>lo&&A.beP<hi){const yy=y(A.beP);g.strokeStyle='#FBBF24';g.setLineDash([6,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(w-padR,yy);g.stroke();g.setLineDash([]);g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP),3,yy-3)}
-  else if(isNum(A.beP)&&A.beP>=hi){g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP)+' ↑',3,11)}
+  if(A.plan){A.plan.forEach(l=>{if(!(l.v>lo&&l.v<hi))return;const yy=y(l.v);g.strokeStyle=l.c;g.setLineDash([5,3]);g.lineWidth=1.3;g.beginPath();g.moveTo(0,yy);g.lineTo(w-padR,yy);g.stroke();g.setLineDash([]);g.lineWidth=1;g.font='bold 10px sans-serif';g.textAlign='left';const lab=l.t+' '+A.fmt(l.v);const tw=g.measureText(lab).width+6;g.fillStyle='rgba(15,23,42,.85)';g.fillRect(2,yy-12,tw,11);g.fillStyle=l.c;g.fillText(lab,5,yy-3)})}
+  else if(isNum(A.beP)&&A.beP>lo&&A.beP<hi){const yy=y(A.beP);g.strokeStyle='#FBBF24';g.setLineDash([6,4]);g.beginPath();g.moveTo(0,yy);g.lineTo(w-padR,yy);g.stroke();g.setLineDash([]);g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP),3,yy-3)}
+  else if(!A.plan&&isNum(A.beP)&&A.beP>=hi){g.fillStyle='#FBBF24';g.textAlign='left';g.font='bold 10px sans-serif';g.fillText('본전 '+A.fmt(A.beP)+' ↑',3,11)}
   if(W){const L=W.labels.filter(p=>p.i>=st).sort((a,b)=>a.i-b.i);
     for(let k=1;k<L.length;k++){const a=L[k-1],b=L[k];g.strokeStyle=b.i<=W.Hm.i?'#F8FAFC':'#FBBF24';g.lineWidth=1.8;g.beginPath();g.moveTo(x(a.i),y(a.v));g.lineTo(x(b.i),y(b.v));g.stroke()}
     const lastL=L[L.length-1];if(lastL&&lastL.i<P.length-1){g.strokeStyle='rgba(251,191,36,.6)';g.setLineDash([3,3]);g.beginPath();g.moveTo(x(lastL.i),y(lastL.v));g.lineTo(x(P.length-1),y(P[P.length-1].c));g.stroke();g.setLineDash([])}
@@ -637,9 +638,59 @@ document.addEventListener('click',async e=>{
   if(t.id==='mApply'){const p=cur();const mp=$('#mP'),mf=$('#mF');if(mp&&isNum(num(mp.value)))p.priceManual=num(mp.value);if(mf&&isNum(num(mf.value)))p.fxManual=num(mf.value);save();renderAll();return}
   if(t.id==='delPos'){if(confirm(`'${cur().name}'을(를) 삭제할까요?`)){D.list=D.list.filter(x=>x.id!==D.sel);D.sel=D.list.length?D.list[0].id:null;editing=!D.list.length;save();renderAll()}}
 });
-document.addEventListener('click',e=>{const r=e.target.closest('[data-rk]');if(!r)return;const sym=r.dataset.rk;const nm=nameOf(sym);
-  setView('mine');D.sel=null;editing=true;renderAll();$('#iName').value=nm;$('#sug').innerHTML='';$('#iQty').focus();
-  const h=document.querySelector('#inCard .hint');if(h)h.innerHTML=`<b class="info">${esc(nm)}</b> 선택됨 — 아직 안 샀다면 수량 1, 평단에 현재가(원)를 넣으면 매수 계획을 볼 수 있어요.`});
+let FXNOW=null;
+async function getFx(){if(FXNOW)return FXNOW;const c=Object.values(CACHE).find(x=>x&&x.fx&&x.fx>100&&!x.fxFb);if(c)return FXNOW=c.fx;const f=await loadFx();return FXNOW=f.fx}
+async function openDetail(sym){
+  const rb=$('#rankBody');if(!rb)return;const nm=nameOf(sym);const kr=/\.(KS|KQ)$/.test(sym);
+  rb.innerHTML=`<div class="load"><div class="spin"></div>${esc(nm)} 신경망·파동 분석 중…</div>`;window.scrollTo({top:0});
+  try{
+    const [snap,fx]=await Promise.all([loadSnap(sym),kr?Promise.resolve(1):getFx()]);
+    const P=snap.prices,price=P[P.length-1].c;
+    const pos={id:'tmp',sym,name:nm,qty:1,avgK:price*fx,cash:0,rules:{maxLoss:-100,adc:0,maxAvgDown:2}};
+    const A=analyze(pos,{prices:P,fx,currency:kr?'KRW':'USD',sym,src:snap.src});
+    const f=A.fmt,W=A.W,tc=t=>{const v=A.touch(t);return v==null?'':Math.round(v*100)+'%'};
+    const kw=v=>kr?'':` <small class="mut">${won(v*fx)}</small>`;
+    // 매수 1차: 바닥 구간이 현재가 근처면 현재가, 아니면 e1 / 2차: 바닥 구간
+    const b1=A.e1,b2=A.e2,stop=A.stop,avgIn=(b1+b2)/2;
+    const t1=A.t1,t2=A.t2;let t3=A.rt(t2*1.1),t3lab='추세 연장';
+    if(W){const cands=[[W.fib(0.618),'피보 61.8% 회복'],[W.fib(0.5),'피보 50% 회복'],[W.fib(0.382),'피보 38.2% 회복'],[W.fib(0.236),'피보 23.6% 회복'],[W.Hm.v,'전고점']].filter(c=>c[0]>t2*1.03).sort((x,y)=>x[0]-y[0]);if(cands.length){t3=A.rt(cands[0][0]);t3lab=cands[0][1]}}
+    const rr=(t1-avgIn)/Math.max(avgIn-stop,1e-9);
+    const pu=A.pUp||0.5,bot=W?W.bottom:0;
+    let vd,vc,vtxt;
+    if(pu>=0.56&&bot>=40&&W&&W.stage!=='broken'){vd='▲ 분할 매수 고려';vc='b-up';vtxt=`바닥 신호 ${bot}점 · 오를 확률 ${Math.round(pu*100)}% — 1차는 지금 부근, 2차는 바닥 구간에서`}
+    else if(pu>=0.5&&W&&W.stage!=='broken'){vd='■ 눌림 기다렸다 매수';vc='b-warn';vtxt=`급하게 사지 말고 ${f(b1)}~${f(b2)} 구간까지 내려올 때 나눠서`}
+    else{vd='✋ 매수 보류';vc='b-dn';vtxt='하락 우위·추세 약함 — 지금은 지켜보기'}
+    A.plan=[{v:b1,c:'#34D399',t:'매수1'},{v:b2,c:'#34D399',t:'매수2'},{v:t1,c:'#F87171',t:'매도1'},{v:t2,c:'#F87171',t:'매도2'},{v:stop,c:'#94A3B8',t:'손절'}];
+    const row=(lab,cls,v,qty,why,pr)=>`<div class="pr"><span>${lab}</span><b class="${cls}">${f(v)}${kr?'':`<br><small>${won(v*fx)}</small>`}</b><b style="font-size:12.5px">${qty}</b><span class="s">${why}</span><span class="pp">${pr}</span></div>`;
+    rb.innerHTML=`<button type="button" class="sm ghost" id="rkBack">← 순위로</button>
+     <div class="vrow" style="margin-top:6px"><span class="badge ${vc}" style="font-size:16px">${vd}</span><div class="vname"><b>${esc(nm)} <span class="mut" style="font-size:12px">${esc(sym.replace(/\.(KS|KQ)$/,''))}</span></b><small>${f(price)}${kr?'':` (${won(price*fx)})`} · ${P[P.length-1].d.slice(5).replace('-','/')} 기준</small></div></div>
+     <div class="why">${esc(vtxt)}</div>
+     <canvas id="dspark"></canvas>
+     ${W?`<div class="wv"><div class="wst">🌊 ${esc(W.stageTxt)}</div>
+       <div class="wrow"><span>바닥 신호</span><div class="pbar"><i style="width:${bot}%;background:var(--${bot>=60?'up':bot>=35?'warn':'dn'})"></i></div><b>${bot}점</b></div>
+       <div class="wrow"><span>방향 확률</span><div class="ud"><i class="u" style="width:${Math.round(pu*100)}%">▲ ${Math.round(pu*100)}%</i><i class="d" style="width:${100-Math.round(pu*100)}%">${100-Math.round(pu*100)}% ▼</i></div></div>
+       ${A.G?`<div class="ai">🧠 AI 10일 내 <b class="up">큰 상승 ${Math.round(A.G.p[1]*100)}%</b> · <b class="dn">큰 하락 ${Math.round(A.G.p[2]*100)}%</b> <span class="mut">(평균 ${Math.round(A.G.prior[1]*100)}%/${Math.round(A.G.prior[2]*100)}%)</span></div>`:''}
+       ${W.bottomWhy.length?`<div class="mini">${W.bottomWhy.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`:''}
+     <div class="plan"><div class="ph"><b>🎯 매수·매도 가격</b><span class="mut">20일 내 도달확률</span></div>
+      <div class="pg"><div class="pt">🟢 사는 가격 <span class="tag up">나눠서</span></div>
+        ${row('1차','up',b1,'50%',b1>=price*0.995?'지금 부근':`현재가 ${pct(b1/price-1)}`,tc(b1))}
+        ${row('2차','up',b2,'50%',`바닥 구간 · ${pct(b2/price-1)}`,tc(b2))}</div>
+      <div class="pg"><div class="pt">🔴 파는 가격 <span class="tag warn">평균 매수가 ${f(avgIn)} 기준</span></div>
+        ${row('1차','up',t1,'40%',`저항선 · ${pct(t1/avgIn-1)}`,tc(t1))}
+        ${row('2차','up',t2,'30%',`다음 저항 · ${pct(t2/avgIn-1)}`,tc(t2))}
+        ${row('3차','up',t3,'30%',`${t3lab} · ${pct(t3/avgIn-1)}`,tc(t3))}
+        ${row('손절','dn',stop,'전량',`종가 이탈 시 · ${pct(stop/avgIn-1)}`,tc(stop))}</div>
+      <div class="pn">⚖ 손익비 <b class="${rr>=1.5?'up':rr>=1?'warn':'dn'}">1 : ${rr.toFixed(1)}</b> ${rr>=1.5?'(좋음)':rr>=1?'(보통)':'(불리 — 비중 작게)'} · 수량 비중은 1차·2차 각각 50%</div></div>
+     <button type="button" class="pri" id="rkHold" data-sym="${esc(sym)}">이 종목 이미 보유 중 → 내 종목으로 분석</button>
+     <div class="hint">신경망(전체 종목 학습)+파동+지표로 계산한 참고 가격이에요. 확률이지 보장이 아니며, 손절가는 꼭 지키세요.</div>`;
+    drawSpark(A,'#dspark');
+  }catch(e){rb.innerHTML=`<button type="button" class="sm ghost" id="rkBack">← 순위로</button><div class="alert w">${esc(nm)} 차트를 불러오지 못했어요.</div>`}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b&&b.id==='rkBack'){renderRank();return}
+  if(b&&b.id==='rkHold'){const sym=b.dataset.sym,nm=nameOf(sym);setView('mine');D.sel=null;editing=true;renderAll();$('#iName').value=nm;$('#sug').innerHTML='';$('#iQty').focus();return}
+  const r=e.target.closest('[data-rk]');if(!r)return;openDetail(r.dataset.rk)});
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>renderOut(),200)});
 $('#inCard').dataset.form=$('#inCard').innerHTML;
 renderAll();bindGo();setTimeout(()=>loadLists().catch(()=>{}),600);
