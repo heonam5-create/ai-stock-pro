@@ -2,13 +2,14 @@
 """
 물린 주식 코치(coach.html)용 전체 종목 학습 신경망 (GitHub Actions 에서 매일 실행, numpy 만 사용).
 - 입력: 스냅샷 일봉 폴더(bars/*.json, [YYYYMMDD, o, h, l, c, v])
-- 특징 11개: coach.html 의 featAt() 과 같은 계산식 (값이 같아야 앱에서 그대로 쓸 수 있음)
+- 특징: 기본 11개(coach.html featAt 과 동일) + 맥락 5개(시장 20일 흐름·시장 추세·시장 대비 상대강도·환율 20일·업종 20일)
+- 기본 모델과 맥락 모델을 같은 검증 기간으로 비교해 성적이 더 좋은 쪽만 배포 (둘 다 기준선보다 못하면 배포 안 함)
 - 라벨: 10거래일 뒤 수익률이 종목별 변동성 기준 ±thr 를 넘는지 (0 관망 / 1 상승 / 2 하락)
 - 모델: MLP 11→48→24→3 (tanh) × 5개 앙상블, Adam, 클래스 가중치, 시간순 검증(마지막 20% 기간)
 - 출력: model.json (표준화 계수·가중치·검증 정확도·기준선) → 앱이 내려받아 바로 추론
-사용: python3 train_model.py <bars_dir> <out_json>
+사용: python3 train_model.py <bars_dir> <out_json> [context_json]
 """
-import json, os, sys, glob, math, time, datetime
+import json, os, sys, glob, math, time, datetime, bisect
 import numpy as np
 
 H = 10
@@ -77,11 +78,63 @@ def features(h, l, c, v):
     return F, a
 
 
-def build(bars_dir):
+class Ctx:
+    def __init__(self, path):
+        self.ok = False
+        if not path or not os.path.exists(path): return
+        c = json.load(open(path, encoding="utf-8"))
+        self.ser = {}
+        for k, v in (c.get("idx") or {}).items(): self.ser[k] = self._prep(v)
+        self.ser["FX"] = self._prep(c.get("fx") or [])
+        self.ind = {s: f.get("ind") for s, f in (c.get("fund") or {}).items() if f.get("ind")}
+        self.ok = all(k in self.ser and len(self.ser[k][0]) > 80 for k in ("KOSPI", "KOSDAQ", "SPX", "FX"))
+
+    @staticmethod
+    def _prep(rows):
+        d = [int(r[0]) for r in rows]; c = np.array([float(r[1]) for r in rows]); return d, c, sma(c, 60)
+
+    def market(self, sym):
+        return "KOSPI" if sym.endswith(".KS") else "KOSDAQ" if sym.endswith(".KQ") else "SPX"
+
+    def at(self, key, date, back=0):
+        d, c, s60 = self.ser[key]; p = bisect.bisect_right(d, date) - 1
+        if p - back < 0 or p < 0: return None
+        return c[p], c[p - back], s60[p]
+
+
+def ctx_feats(ctx, sym, date, c_now, c_20, sect):
+    """맥락 특징 5개 — coach.html ctxFeat() 과 같은 식"""
+    m = ctx.at(ctx.market(sym), date, 20); f = ctx.at("FX", date, 20)
+    if m is None or f is None or np.isnan(m[2]): return None
+    mk20 = m[0] / m[1] - 1
+    return [math.tanh(mk20 * 8), math.tanh((m[0] / m[2] - 1) * 8), math.tanh(((c_now / c_20) / (1 + mk20) - 1) * 5),
+            math.tanh((f[0] / f[1] - 1) * 20), math.tanh(sect * 5)]
+
+
+def build(bars_dir, ctx=None):
     X, Y, T = [], [], []
     files = sorted(glob.glob(os.path.join(bars_dir, '*.json')))
     used = 0
+    use_ctx = bool(ctx and ctx.ok)
+    # 업종 20일 평균 수익률 (날짜별) 미리 계산
+    sect_by = {}; sect_now = {}
+    if use_ctx:
+        acc = {}
+        for f in files:
+            sym = os.path.basename(f)[:-5]; ind = ctx.ind.get(sym)
+            if not ind: continue
+            try: b = json.load(open(f, encoding='utf-8'))
+            except Exception: continue
+            cs = [float(x[4]) for x in b]; ds = [int(x[0]) for x in b]
+            for i in range(20, len(cs)):
+                if cs[i - 20] > 0: acc.setdefault((ind, ds[i]), []).append(cs[i] / cs[i - 20] - 1)
+        for (ind, d), v in acc.items():
+            if len(v) >= 3: sect_by[(ind, d)] = float(np.mean(v))
+        lastd = {}
+        for (ind, d) in sect_by: lastd[ind] = max(lastd.get(ind, 0), d)
+        sect_now = {ind: sect_by[(ind, d)] for ind, d in lastd.items()}
     for f in files:
+        sym = os.path.basename(f)[:-5]
         try:
             b = json.load(open(f, encoding='utf-8'))
             arr = np.array([[float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5] or 0)] for x in b if float(x[4]) > 0])
@@ -94,12 +147,18 @@ def build(bars_dir):
         ap = np.sort((a / c)[60:][~np.isnan((a / c)[60:])])
         if not len(ap): continue
         thr = min(0.15, max(0.025, ap[len(ap) // 2] * math.sqrt(H) * 0.8))
+        ind = ctx.ind.get(sym) if use_ctx else None
         for i in range(60, len(c) - H):
             if np.isnan(F[i]).any(): continue
+            row = list(F[i])
+            if use_ctx:
+                e = ctx_feats(ctx, sym, dates[i], c[i], c[i - 20], sect_by.get((ind, dates[i]), 0.0) if ind else 0.0)
+                if e is None: continue
+                row += e
             r = c[i + H] / c[i] - 1
-            X.append(F[i]); Y.append(1 if r > thr else 2 if r < -thr else 0); T.append(dates[i])
+            X.append(row); Y.append(1 if r > thr else 2 if r < -thr else 0); T.append(dates[i])
         used += 1
-    return np.array(X, dtype=np.float64), np.array(Y, dtype=np.int64), np.array(T), used
+    return np.array(X, dtype=np.float64), np.array(Y, dtype=np.int64), np.array(T), used, sect_now
 
 
 class Net:
@@ -147,53 +206,78 @@ class Net:
                     params[q] -= lr * mh / (np.sqrt(vh) + 1e-8)
 
 
+def softmax_bias(P, b):
+    z = np.log(np.clip(P, 1e-9, 1)) + b; z -= z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+
+
+def evaluate(X, Y, T, sizes, seeds):
+    """시간순 검증: 학습(앞 80%) → 검증 전반부로 확률 보정 → 검증 후반부로 채점 (채점 구간은 학습·보정에 안 씀)"""
+    cut_date = np.quantile(T, 0.8)
+    va = T >= cut_date
+    days = np.sort(np.unique(T[T < cut_date]))
+    tr = T < (days[-H] if len(days) > H else cut_date)
+    mu = X[tr].mean(0); sd = X[tr].std(0) + 1e-6; Xs = (X - mu) / sd
+    P = np.zeros((va.sum(), 3))
+    for s_ in seeds:
+        net = Net(sizes, s_); net.train(Xs[tr], Y[tr], np.ones(3), epochs=20, seed=s_); P += net.forward(Xs[va])[1]
+    P /= len(seeds); yv = Y[va]; tv = T[va]
+    mid = np.quantile(tv, 0.5); v1 = tv < mid; v2 = tv >= mid + 0
+    vd = np.sort(np.unique(tv[v1]))
+    if len(vd) > H: v1 = tv < vd[-H]          # 보정 구간과 채점 구간 사이 라벨 겹침 제거
+    freq = np.bincount(yv[v1], minlength=3) / max(v1.sum(), 1)
+    bias = np.log(np.clip(freq, 1e-4, 1)) - np.log(np.clip(P[v1].mean(0), 1e-4, 1))
+    P2 = softmax_bias(P[v2], bias); y2 = yv[v2]
+    prior = np.bincount(Y[tr], minlength=3) / tr.sum()
+    ll = float(-np.log(np.clip(P2[np.arange(len(P2)), y2], 1e-9, 1)).mean()); ll0 = float(-np.log(np.clip(freq[y2], 1e-4, 1)).mean())
+    q = np.quantile(P2[:, 1], 0.9); top = P2[:, 1] >= q; qd = np.quantile(P2[:, 2], 0.9); topd = P2[:, 2] >= qd
+    vc = np.bincount(y2, minlength=3)
+    r = {"skill": 1 - ll / ll0, "acc": float((P2.argmax(1) == y2).mean()), "base": float(vc.max() / vc.sum()),
+         "topUp": float((y2[top] == 1).mean()), "baseUp": float((y2 == 1).mean()),
+         "topDn": float((y2[topd] == 2).mean()), "baseDn": float((y2 == 2).mean()), "prior": freq, "bias": bias, "nval": int(v2.sum())}
+    r["lift"] = (r["topUp"] / max(r["baseUp"], 1e-6) + r["topDn"] / max(r["baseDn"], 1e-6)) / 2
+    return r
+
+
 def main():
     bars_dir = sys.argv[1] if len(sys.argv) > 1 else 'site/data/snapshot/bars'
     out = sys.argv[2] if len(sys.argv) > 2 else 'site/data/model.json'
+    ctx = Ctx(sys.argv[3] if len(sys.argv) > 3 else None)
     t0 = time.time()
-    X, Y, T, used = build(bars_dir)
+    X, Y, T, used, sect_now = build(bars_dir, ctx)
     if len(X) < 2000:
-        print('학습 표본 부족:', len(X)); return
-    cut_date = np.quantile(T, 0.8)
-    tr, va = T < cut_date, T >= cut_date + 0  # 시간순 분리 (같은 날짜가 양쪽에 섞이지 않게 검증 구간 앞 H일 제외)
-    gap = np.sort(np.unique(T[tr]))
-    if len(gap) > H: tr = T < gap[-H]
-    mu = X[tr].mean(0); sd = X[tr].std(0) + 1e-6
-    Xs = (X - mu) / sd
-    cw = np.ones(3)  # 가중치 없이 학습 → 확률이 실제 빈도에 맞게(보정) 나옴
-    sizes = [11, 48, 24, 3]; seeds = [11, 22, 33, 44, 55]
-    # 1) 검증용 학습
-    P = np.zeros((va.sum(), 3))
-    for sd_ in seeds:
-        net = Net(sizes, sd_); net.train(Xs[tr], Y[tr], cw, epochs=20, seed=sd_); P += net.forward(Xs[va])[1]
-    P /= len(seeds)
-    pred = P.argmax(1); acc = float((pred == Y[va]).mean())
-    vc = np.bincount(Y[va], minlength=3); base = float(vc.max() / vc.sum())
-    # 방향 적중률: 상승/하락 예측만 놓고 실제 방향(10일 수익 부호 아님, 라벨 기준) 비교
-    dirm = pred != 0; dir_acc = float((pred[dirm] == Y[va][dirm]).mean()) if dirm.any() else 0.0
-    # 상위 확신 구간 적중률 (상승확률 상위 10%)
-    q = np.quantile(P[:, 1], 0.9); top = P[:, 1] >= q
-    top_up = float((Y[va][top] == 1).mean()) if top.any() else 0.0; base_up = float((Y[va] == 1).mean())
-    qd = np.quantile(P[:, 2], 0.9); topd = P[:, 2] >= qd
-    top_dn = float((Y[va][topd] == 2).mean()) if topd.any() else 0.0; base_dn = float((Y[va] == 2).mean())
-    prior = np.bincount(Y[tr], minlength=3) / tr.sum()
-    ll = float(-np.log(np.clip(P[np.arange(len(P)), Y[va]], 1e-9, 1)).mean()); ll0 = float(-np.log(prior[Y[va]]).mean())
-    skill = 1 - ll / ll0
-    # 2) 전체 기간 재학습 → 배포 모델
-    cw = np.ones(3)
-    mu = X.mean(0); sd = X.std(0) + 1e-6; Xs = (X - mu) / sd
+        print('학습 표본 부족:', len(X)); sys.exit(1)
+    seeds = [11, 22, 33, 44, 55]
+    cands = {"base": (X[:, :11], [11, 48, 24, 3])}
+    if X.shape[1] > 11:
+        cands["ctx"] = (X, [X.shape[1], 48, 24, 3])                       # 기본 + 시장·환율·상대강도·업종
+        rel = np.concatenate([X[:, :11], X[:, [13, 15]]], axis=1)          # 기본 + 상대강도·업종 (시장 분위기 제외)
+        cands["rel"] = (rel, [13, 48, 24, 3])
+    res_ev = {}
+    for k, (Xk, sz) in cands.items():
+        res_ev[k] = evaluate(Xk, Y, T, sz, seeds)
+        e = res_ev[k]; print(f"[{k}] 보정 후 로그손실 개선 {e['skill']:.3%} · 상승확신 상위10% {e['topUp']:.3f}(평균 {e['baseUp']:.3f}) · 하락확신 {e['topDn']:.3f}(평균 {e['baseDn']:.3f}) · 선별력 {e['lift']:.2f}배")
+    # 선택 기준: 보정 후 로그손실 개선(확률의 정확도) — 동률 근처면 선별력이 높은 쪽
+    best = max(res_ev, key=lambda k: res_ev[k]["skill"] + 0.002 * (res_ev[k]["lift"] - 1))
+    ev = res_ev[best]
+    if ev["skill"] <= 0:
+        print("두 모델 모두 기준선보다 못함 → 배포하지 않음 (앱은 기존 모델 사용)"); sys.exit(1)
+    Xb, sizes = cands[best]
+    mu = Xb.mean(0); sd = Xb.std(0) + 1e-6; Xs = (Xb - mu) / sd
     models = []
-    for sd_ in seeds:
-        net = Net(sizes, sd_ + 100); net.train(Xs, Y, cw, epochs=20, seed=sd_)
+    for s_ in seeds:
+        net = Net(sizes, s_ + 100); net.train(Xs, Y, np.ones(3), epochs=20, seed=s_)
         models.append({'W': [np.round(w, 5).tolist() for w in net.W], 'b': [np.round(b, 5).tolist() for b in net.b]})
-    res = {'version': 1, 'H': H, 'arch': sizes, 'ensemble': len(models), 'mu': np.round(mu, 6).tolist(), 'sd': np.round(sd, 6).tolist(),
-           'models': models, 'valAcc': round(acc, 4), 'base': round(base, 4), 'dirAcc': round(dir_acc, 4),
-           'topUpHit': round(top_up, 4), 'baseUp': round(base_up, 4), 'topDnHit': round(top_dn, 4), 'baseDn': round(base_dn, 4), 'skill': round(skill, 4), 'prior': np.round(prior, 4).tolist(),
-           'samples': int(len(X)), 'stocks': int(used), 'valSamples': int(va.sum()),
+    res = {'version': 2, 'H': H, 'feat': best, 'nf': int(Xb.shape[1]), 'arch': sizes, 'ensemble': len(models),
+           'mu': np.round(mu, 6).tolist(), 'sd': np.round(sd, 6).tolist(), 'models': models,
+           'valAcc': round(ev['acc'], 4), 'base': round(ev['base'], 4), 'skill': round(ev['skill'], 5),
+           'topUpHit': round(ev['topUp'], 4), 'baseUp': round(ev['baseUp'], 4), 'topDnHit': round(ev['topDn'], 4), 'baseDn': round(ev['baseDn'], 4),
+           'prior': np.round(ev['prior'], 4).tolist(), 'bias': np.round(ev['bias'], 5).tolist(), 'lift': round(ev['lift'], 3), 'compare': {k: round(v['skill'], 5) for k, v in res_ev.items()},
+           'sectNow': {k: round(v, 5) for k, v in sect_now.items()} if best != 'base' else {},
+           'samples': int(len(X)), 'stocks': int(used), 'valSamples': ev['nval'],
            'trainedAt': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')}
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
     json.dump(res, open(out, 'w'), separators=(',', ':'))
-    print(f"model: {used}종목 {len(X)}표본, 검증 정확도 {acc:.3f} (기준선 {base:.3f}), 상승확신 상위10% 적중 {top_up:.3f} (평균 {base_up:.3f}), 하락확신 상위10% {top_dn:.3f} (평균 {base_dn:.3f}), 로그손실 개선 {skill:.3%}, {time.time()-t0:.0f}s, {os.path.getsize(out)//1024}KB")
+    print(f"배포 모델: {best} · {used}종목 {len(X)}표본 · {time.time()-t0:.0f}s · {os.path.getsize(out)//1024}KB")
 
 
 if __name__ == '__main__':

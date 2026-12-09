@@ -258,10 +258,20 @@ class MLP{constructor(a,b,c,seed){const r=mulberry32(seed);this.nH=b;this.nO=c;t
       for(let k=0;k<this.nO;k++){const w=this.W2[k];for(let j=0;j<this.nH;j++){dh[j]+=dz[k]*w[j];w[j]-=lr*(dz[k]*h[j]+1e-4*w[j])}this.b2[k]-=lr*dz[k]}
       for(let j=0;j<this.nH;j++){const g=dh[j]*(1-h[j]*h[j]);const w=this.W1[j];for(let q=0;q<w.length;q++)w[q]-=lr*(g*x[q]+1e-4*w[q]);this.b1[j]-=lr*g}}}}}
 const NNC={};
-let MODEL=null;function loadModel(){return siteGet('data/model.json',15000).catch(()=>siteGet('model.json',15000)).then(m=>{if(m&&m.models&&m.mu)MODEL=m;return MODEL}).catch(()=>null)}
-function globalAI(fc){if(!MODEL||!fc)return null;const x=fc.map((v,k)=>(v-MODEL.mu[k])/MODEL.sd[k]);const out=[0,0,0];
+let MODEL=null;function loadModel(){return Promise.all([siteGet('data/model.json',15000).catch(()=>siteGet('model.json',15000)),loadCtx()]).then(([m])=>m).catch(()=>siteGet('model.json',15000)).catch(()=>siteGet('model.json',15000)).then(m=>{if(m&&m.models&&m.mu)MODEL=m;return MODEL}).catch(()=>null)}
+let CTXD=null;function prepSer(rows){const d=rows.map(r=>+r[0]),c=rows.map(r=>+r[1]);return {d,c,s60:SMA(c,60)}}
+function loadCtx(){return siteGet('data/context.json',15000).then(c=>{if(c&&c.idx){CTXD={ser:{},fund:c.fund||{},indNames:c.indNames||{}};for(const k in c.idx)CTXD.ser[k]=prepSer(c.idx[k]);CTXD.ser.FX=prepSer(c.fx||[])}return CTXD}).catch(()=>null)}
+function serAt(k,date,back){const S=CTXD&&CTXD.ser[k];if(!S)return null;let lo=0,hi=S.d.length-1,p=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S.d[m]<=date){p=m;lo=m+1}else hi=m-1}if(p<0||p-back<0)return null;return [S.c[p],S.c[p-back],S.s60[p]]}
+function ctxFeat(sym,P){if(!CTXD||!P||P.length<21)return null;const i=P.length-1;const date=+String(P[i].d).replace(/-/g,'');const mk=/\.KS$/.test(sym)?'KOSPI':/\.KQ$/.test(sym)?'KOSDAQ':'SPX';
+  const m=serAt(mk,date,20),f=serAt('FX',date,20);if(!m||!f||m[2]==null)return null;const mk20=m[0]/m[1]-1;const ind=CTXD.fund[sym]&&CTXD.fund[sym].ind;
+  const sect=ind&&MODEL&&MODEL.sectNow&&MODEL.sectNow[ind]!=null?MODEL.sectNow[ind]:0;
+  return [tanh(mk20*8),tanh((m[0]/m[2]-1)*8),tanh(((P[i].c/P[i-20].c)/(1+mk20)-1)*5),tanh((f[0]/f[1]-1)*20),tanh(sect*5)]}
+function globalAI(fc0,sym,P){if(!MODEL||!fc0)return null;let fc=fc0;
+  if(MODEL.feat==='ctx'||MODEL.feat==='rel'){const e=ctxFeat(sym,P);if(!e)return null;fc=MODEL.feat==='ctx'?fc0.concat(e):fc0.concat([e[2],e[4]])}
+  if(fc.length!==MODEL.mu.length)return null;const x=fc.map((v,k)=>(v-MODEL.mu[k])/MODEL.sd[k]);const out=[0,0,0];
   for(const m of MODEL.models){let a=x;for(let k=0;k<m.W.length;k++){const W=m.W[k],b=m.b[k];const z=b.map((bb,j)=>{let s=bb;for(let q=0;q<a.length;q++)s+=a[q]*W[q][j];return s});a=k<m.W.length-1?z.map(Math.tanh):z}
     const mx=Math.max(...a);const e=a.map(v=>Math.exp(v-mx));const sm=e.reduce((p,q)=>p+q,0);e.forEach((v,k)=>out[k]+=v/sm/MODEL.models.length)}
+  if(Array.isArray(MODEL.bias)){const z=out.map((v,k)=>Math.log(Math.max(v,1e-9))+MODEL.bias[k]);const mz=Math.max(...z);const ez=z.map(v=>Math.exp(v-mz));const sz=ez.reduce((p,q)=>p+q,0);for(let k=0;k<3;k++)out[k]=ez[k]/sz}
   const pr=MODEL.prior||[0.7,0.13,0.17];const tilt=clamp(((out[1]-pr[1])-(out[2]-pr[2]))/((pr[1]+pr[2])||0.3)*1.5,-1,1);
   return {p:out,tilt,prior:pr}}
 function runNN(key,I){if(I.c.length<100)return null;if(NNC[key])return NNC[key];const n=I.c.length,H=10;
@@ -374,9 +384,9 @@ function analyze(pos,data){
     let s=0,w=0;it.forEach(x=>{s+=x.v*x.w;w+=x.w});const tech=s/w*100;
     nn=runNN((data.sym||pos.sym)+P.length+price,I);
     score=nn?(tech*0.6+(nn.p[1]-nn.p[2])*100*0.4*nn.rel)/(0.6+0.4*nn.rel):tech;
-    { const G0=globalAI(featAt(I,P.length-1));if(G0)score=score*0.6+G0.tilt*100*0.4; }
+    { const G0=globalAI(featAt(I,P.length-1),data.sym||pos.sym,P);if(G0)score=score*0.6+G0.tilt*100*0.4; }
     T={it,tech,r,t20,t60,dd,hs,hp};
-    A.W=waveAnalyze(P,I,price);A.I=I;A.G=globalAI(featAt(I,P.length-1));
+    A.W=waveAnalyze(P,I,price);A.I=I;A.G=globalAI(featAt(I,P.length-1),data.sym||pos.sym,P);
     if(A.W){if(A.W.bottom>=60)score+=8;else if(A.W.stage==='broken')score-=8}
   }
   Object.assign(A,{score,atr,sr,T,nn});
@@ -616,7 +626,7 @@ function renderAll(keepOpen){
 let VIEW='mine',RMK='all',RANK=null,ranking=false;
 function quickScore(sym,P){
   if(P.length<100)return null;const I=calcInd(P);const n=P.length,i=n-1,price=P[i].c;const fc=featAt(I,i);if(!fc)return null;
-  const G=globalAI(fc);if(!G)return null;const W=waveAnalyze(P,I,price);
+  const G=globalAI(fc,sym,P);if(!G)return null;const W=waveAnalyze(P,I,price);
   const t20=price/I.s20[i]-1,t60=price/I.s60[i]-1,r=I.rsi[i],hs=I.hist[i],hp=I.hist[i-1];
   const tt=clamp(((tanh(t20*8)+tanh(t60*5))/2*0.4+clamp(r<30?0.6:r>70?-0.6:(50-r)/50*0.4,-1,1)*0.25+clamp(tanh(hs/(I.atr[i]||1)*3)*0.7+(hs>hp?0.3:-0.3),-1,1)*0.35),-1,1);
   const bt=W?(W.bottom-50)/50:0;const sgl=clamp(0.6*G.tilt+0.2*bt+0.2*tt,-1,1);
