@@ -3,7 +3,7 @@
 set -euo pipefail
 OUT=${1:-site}
 mkdir -p "$OUT/data"
-for f in index.html config.js manifest.webmanifest sw.js css icons js; do cp -r "pwa/$f" "$OUT/"; done
+for f in index.html coach.html config.js manifest.webmanifest sw.js css icons js; do cp -r "pwa/$f" "$OUT/"; done
 cp data/stocks_kr.json data/stocks_us.json "$OUT/data/"
 VER=${VERSION:-dev-$(date -u +%Y%m%d%H%M)}
 BUILT=$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')
