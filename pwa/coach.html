@@ -86,6 +86,12 @@ details>summary::-webkit-details-marker{display:none}
 .ud .u{background:rgba(52,211,153,.25);color:var(--up);padding-left:6px}.ud .d{background:rgba(248,113,113,.22);color:var(--dn);justify-content:flex-end;padding-right:6px}
 .ai{font-size:13px;margin:6px 0 2px;line-height:1.45}
 .wz{font-size:13px;margin-top:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.seg button{min-height:44px;font-size:15px}.seg button.on{background:var(--info);color:#0F172A;border-color:var(--info)}
+.mk{display:flex;gap:6px;margin-bottom:8px}.mk button{flex:1;min-height:40px;font-size:14px}.mk button.on{border-color:var(--info);color:var(--info)}
+.rk{display:grid;grid-template-columns:28px minmax(0,1fr) 92px;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid rgba(51,65,85,.6);cursor:pointer}
+.rk:first-child{border-top:0}.rk .n{font-size:16px;font-weight:800;color:var(--info);text-align:center}.rk .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere}.rk .sub{font-size:11.5px;color:var(--mut);line-height:1.35}
+.rk .pv{text-align:right}.rk .pv b{font-size:18px;color:var(--up)}.rk .pv small{display:block;font-size:11px;color:var(--mut)}
+.prog{height:8px;background:var(--in);border-radius:5px;overflow:hidden;margin:10px 0 6px}.prog i{display:block;height:100%;background:var(--info);transition:width .2s}
 .legal{font-size:11.5px;color:var(--mut);text-align:center;margin-top:6px;line-height:1.5}
 .sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sug:empty{display:none}
 .sug button{min-height:40px;font-size:14px;padding:4px 12px;border-radius:999px}.sug .mut{font-size:12px;font-weight:600}
@@ -94,6 +100,9 @@ details>summary::-webkit-details-marker{display:none}
 <body>
 <div class="app">
   <div class="hd"><b>📉 물린 주식 코치</b><span>종목·수량·원화 평단만 입력</span></div>
+  <div class="seg"><button type="button" class="on" data-view="mine">📉 내 물린 종목</button><button type="button" data-view="rank">🏆 AI 추천 TOP</button></div>
+  <div id="rankView" style="display:none"></div>
+  <div id="mineView">
   <div class="chips" id="chips"></div>
 
   <div class="card" id="inCard">
@@ -108,13 +117,14 @@ details>summary::-webkit-details-marker{display:none}
   </div>
 
   <div id="out"></div>
+  </div>
   <div class="legal">참고용 시뮬레이션이며 투자 권유가 아닙니다. 최종 판단과 책임은 본인에게 있어요. 무료 시세는 지연될 수 있습니다.</div>
 </div>
 
 <script>
 'use strict';
 /* ---------- 유틸 ---------- */
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s);const $$=s=>Array.from(document.querySelectorAll(s));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const isNum=x=>typeof x==='number'&&isFinite(x);
 const num=x=>{if(x==null||x==='')return null;if(typeof x==='number')return isFinite(x)?x:null;const v=parseFloat(String(x).replace(/[,\s₩$원주]/g,''));return isFinite(v)?v:null};
@@ -532,6 +542,54 @@ function renderAll(keepOpen){
   if(open&&$('#more'))$('#more').open=true;
 }
 
+/* ---------- AI 추천 TOP ---------- */
+let VIEW='mine',RMK='all',RANK=null,ranking=false;
+function quickScore(sym,P){
+  if(P.length<100)return null;const I=calcInd(P);const n=P.length,i=n-1,price=P[i].c;const fc=featAt(I,i);if(!fc)return null;
+  const G=globalAI(fc);if(!G)return null;const W=waveAnalyze(P,I,price);
+  const t20=price/I.s20[i]-1,t60=price/I.s60[i]-1,r=I.rsi[i],hs=I.hist[i],hp=I.hist[i-1];
+  const tt=clamp(((tanh(t20*8)+tanh(t60*5))/2*0.4+clamp(r<30?0.6:r>70?-0.6:(50-r)/50*0.4,-1,1)*0.25+clamp(tanh(hs/(I.atr[i]||1)*3)*0.7+(hs>hp?0.3:-0.3),-1,1)*0.35),-1,1);
+  const bt=W?(W.bottom-50)/50:0;const sgl=clamp(0.6*G.tilt+0.2*bt+0.2*tt,-1,1);
+  const lr=[];for(let k=Math.max(1,n-60);k<n;k++)lr.push(Math.log(P[k].c/P[k-1].c));const m0=avg(lr);const sig=Math.sqrt(avg(lr.map(x=>(x-m0)**2)))||0.02;
+  return {sym,price,d:P[i].d,pUp:clamp(0.5+0.3*sgl,0.15,0.85),sgl,gUp:G.p[1],gDn:G.p[2],stage:W?W.stageTxt.replace(/\s*\(.*\)/,''):'-',bottom:W?W.bottom:0,k:sig*Math.sqrt(20),chg:price/P[i-1].c-1}
+}
+async function runRank(force){
+  if(ranking)return;const box=$('#rankBody');ranking=true;
+  try{
+    box.innerHTML='<div class="load"><div class="spin"></div>AI 모델·종목 목록 불러오는 중…</div>';
+    await modelP;if(!MODEL)await loadModel();if(!MODEL)throw new Error('AI 모델을 불러오지 못했어요');
+    const [meta]=await Promise.all([siteGet('data/snapshot/meta.json',15000),loadLists().catch(()=>null)]);
+    const key='mulin_rank_'+meta.at;const cached=!force&&store.get(key);
+    if(cached&&cached.length){RANK={at:meta.at,items:cached};ranking=false;renderRank();return}
+    const syms=meta.bars||[];const out=[];let done=0;
+    box.innerHTML=`<div class="tiny">차트 ${syms.length}개 분석 중… (와이파이 권장, 처음 한 번 30초 안팎)</div><div class="prog"><i id="pg" style="width:0%"></i></div><div class="tiny" id="pgt">0 / ${syms.length}</div>`;
+    let idx=0;const worker=async()=>{while(idx<syms.length){const s=syms[idx++];try{const r=await loadSnap(s);const q=quickScore(s,r.prices);if(q)out.push(q)}catch(e){}done++;if(done%8===0||done===syms.length){const pg=$('#pg'),pt=$('#pgt');if(pg)pg.style.width=(done/syms.length*100).toFixed(0)+'%';if(pt)pt.textContent=`${done} / ${syms.length}`}}};
+    await Promise.all(Array.from({length:10},worker));
+    out.sort((a,b)=>b.sgl-a.sgl);
+    try{Object.keys(localStorage).filter(k=>k.startsWith('mulin_rank_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+    store.set(key,out);RANK={at:meta.at,items:out};
+  }catch(e){box.innerHTML=`<div class="alert w">추천을 계산하지 못했어요: ${esc(e.message||'네트워크 오류')}<br><span class="tiny">크롬에서 heonam5-create.github.io/ai-stock-pro/coach.html 로 열어 주세요.</span></div>`;ranking=false;return}
+  ranking=false;renderRank();
+}
+function nameOf(sym){if(LISTS){const x=LISTS.find(v=>v.sym===sym);if(x)return x.name}return DISP[sym]||sym}
+function renderRank(){
+  const rv=$('#rankView');
+  if(!$('#rankBody'))rv.innerHTML=`<div class="card"><div class="ph"><b>🏆 지금 사면 오를 가능성 TOP</b><button type="button" class="sm ghost" id="rkRe">↻</button></div>
+    <div class="mk"><button type="button" data-mk="all" class="on">전체</button><button type="button" data-mk="kr">🇰🇷 한국</button><button type="button" data-mk="us">🇺🇸 미국</button></div>
+    <div id="rankBody"></div></div>`;
+  $$('[data-mk]').forEach(b=>b.classList.toggle('on',b.dataset.mk===RMK));
+  if(!RANK){runRank(false);return}
+  const isK=s=>/\.(KS|KQ)$/.test(s);
+  const list=RANK.items.filter(x=>RMK==='all'||(RMK==='kr'?isK(x.sym):!isK(x.sym))).slice(0,30);
+  const fp=(x)=>isK(x.sym)?Math.round(x.price).toLocaleString('ko-KR')+'원':'$'+x.price.toFixed(2);
+  $('#rankBody').innerHTML=`<div class="tiny" style="margin-bottom:4px">${RANK.items.length}종목 분석 · 자료 ${new Date(RANK.at*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · 누르면 상세 분석</div>`+
+   list.map((x,k)=>`<div class="rk" data-rk="${esc(x.sym)}"><span class="n">${k+1}</span><div><div class="nm">${esc(nameOf(x.sym))} <span class="mut" style="font-size:12px;font-weight:600">${esc(x.sym.replace(/\.(KS|KQ)$/,''))}</span></div>
+     <div class="sub">${fp(x)} <span class="${cl(x.chg)}">${pct(x.chg)}</span> · ${esc(x.stage)} · 바닥 ${x.bottom}점<br>AI 10일 큰 상승 ${Math.round(x.gUp*100)}% / 큰 하락 ${Math.round(x.gDn*100)}%</div></div>
+     <div class="pv"><b>${Math.round(x.pUp*100)}%</b><small>오를 확률<br>(±${(x.k*100).toFixed(0)}%·20일)</small></div></div>`).join('')+
+   `<div class="hint" style="margin-top:8px">오를 확률 = 20거래일 안에 +X%에 −X%보다 먼저 닿을 확률(전체 종목 신경망 60% + 파동 바닥 신호 20% + 지표 20%). 과거 패턴 기반 참고용이며 수익을 보장하지 않아요. 한 종목에 몰빵하지 마세요.</div>`;
+}
+function setView(v){VIEW=v;$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$('#mineView').style.display=v==='mine'?'':'none';$('#rankView').style.display=v==='rank'?'':'none';if(v==='rank')renderRank()}
+
 /* ---------- 동작 ---------- */
 function showLoading(msg){$('#out').innerHTML=`<div class="card load"><div class="spin"></div>${esc(msg)}</div>`}
 async function fetchFor(p,force){
@@ -568,6 +626,9 @@ function suggest(){const e=$('#iName'),box=$('#sug');if(!e||!box)return;const q=
 function bindGo(){const b=$('#btnGo');if(b)b.onclick=go;const ni=$('#iName');if(ni)ni.oninput=suggest;['iName','iQty','iAvg','iCash'].forEach((id,i,a)=>{const e=$('#'+id);if(e)e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();const nx=$('#'+a[i+1]);if(nx)nx.focus();else{e.blur();go()}}}})}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.view){setView(t.dataset.view);return}
+  if(t.dataset.mk){RMK=t.dataset.mk;renderRank();return}
+  if(t.id==='rkRe'){RANK=null;runRank(true);return}
   if(t.dataset.pick){$('#iName').value=t.dataset.pick;$('#sug').innerHTML='';$('#iQty').focus();return}
   if(t.dataset.id){D.sel=t.dataset.id;editing=false;save();renderAll();await fetchFor(cur(),false);renderAll();return}
   if(t.id==='addNew'){D.sel=null;editing=true;renderAll();$('#iName').focus();return}
@@ -576,6 +637,9 @@ document.addEventListener('click',async e=>{
   if(t.id==='mApply'){const p=cur();const mp=$('#mP'),mf=$('#mF');if(mp&&isNum(num(mp.value)))p.priceManual=num(mp.value);if(mf&&isNum(num(mf.value)))p.fxManual=num(mf.value);save();renderAll();return}
   if(t.id==='delPos'){if(confirm(`'${cur().name}'을(를) 삭제할까요?`)){D.list=D.list.filter(x=>x.id!==D.sel);D.sel=D.list.length?D.list[0].id:null;editing=!D.list.length;save();renderAll()}}
 });
+document.addEventListener('click',e=>{const r=e.target.closest('[data-rk]');if(!r)return;const sym=r.dataset.rk;const nm=nameOf(sym);
+  setView('mine');D.sel=null;editing=true;renderAll();$('#iName').value=nm;$('#sug').innerHTML='';$('#iQty').focus();
+  const h=document.querySelector('#inCard .hint');if(h)h.innerHTML=`<b class="info">${esc(nm)}</b> 선택됨 — 아직 안 샀다면 수량 1, 평단에 현재가(원)를 넣으면 매수 계획을 볼 수 있어요.`});
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>renderOut(),200)});
 $('#inCard').dataset.form=$('#inCard').innerHTML;
 renderAll();bindGo();setTimeout(()=>loadLists().catch(()=>{}),600);
