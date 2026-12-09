@@ -119,6 +119,10 @@ details>summary::-webkit-details-marker{display:none}
 .cinfo{font-size:11.5px;line-height:1.45;margin:6px 2px 2px;min-height:34px;font-variant-numeric:tabular-nums}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cscroll{position:absolute;top:0;right:0;bottom:0;width:74px;touch-action:pan-y;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}.cscroll span{font-size:13px;color:#475569;opacity:.8}
+.cvp{margin-top:6px}.cvp:empty{display:none}.vh{font-size:12.5px;font-weight:800;margin:2px 2px 4px}.vh .mut{font-weight:500;font-size:11px}
+.vrow2{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;min-height:44px;padding:6px 8px;margin:3px 0;background:#111C2E;border:1px solid #243247;border-radius:10px;font-weight:500}
+.vrow2.on{border-color:#F59E0B;background:#1A2436}.vn{flex:0 0 20px;height:20px;border-radius:50%;color:#0F172A;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.vb{font-size:12.5px;line-height:1.45;min-width:0}.vs{font-size:11.5px;font-weight:700}.vt{font-size:11.5px;color:#CBD5E1}.vtag{font-size:10.5px;color:#FBBF24;border:1px solid #FBBF24;border-radius:999px;padding:0 6px;margin-left:2px}
 .cmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:var(--mut);pointer-events:none}
 .clg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#CBD5E1;margin:5px 2px 1px;align-items:center}.clg i,.ctg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}.clg .mut{font-size:10.5px;color:#64748B}
 .igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 8px}.igrid>div{background:var(--in);border:1px solid var(--line);border-radius:8px;padding:4px 6px}.igrid span{display:block;font-size:10.5px;color:var(--mut)}.igrid b{font-size:12.5px;overflow-wrap:anywhere}
@@ -637,7 +641,7 @@ function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="ctb"><div class="tfs">${[['5m','5분'],['15m','15분'],['60m','60분'],['D','일'],['W','주'],['M','월']].map(([k,l])=>`<button type="button" data-tf="${k}">${l}</button>`).join('')}</div><button type="button" class="cfs" data-cfs="1" aria-label="전체 화면">⤢</button></div>
   <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
-  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div></div>`}
+  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
 function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
@@ -695,10 +699,23 @@ function drawChart(ch){
   g.save();g.beginPath();g.rect(0,top,plotW,priceB-top);g.clip();
   // 매물대 (보이는 구간 거래량을 가격대별로)
   let poc=null;
-  if(CPREF.vp){const NB=26,bins=new Array(NB).fill(0),bh=(hi-lo)/NB;V.forEach(b=>{const a=clamp(Math.floor((b.l-lo)/bh),0,NB-1),z=clamp(Math.floor((b.h-lo)/bh),0,NB-1);const per=(b.v||0)/(z-a+1);for(let k=a;k<=z;k++)bins[k]+=per});
-    const mx=Math.max(...bins)||1,maxW=plotW*0.3;const pk=bins.indexOf(mx);
-    bins.forEach((v,k)=>{const y1=Y(lo+(k+1)*bh),y2=Y(lo+k*bh),bw=v/mx*maxW;g.fillStyle=k===pk?'rgba(245,158,11,.42)':'rgba(96,165,250,.13)';g.fillRect(plotW-bw,y1+0.5,bw,Math.max(1,y2-y1-1))});
-    poc=lo+(pk+0.5)*bh}
+  let vpZones=null;
+  if(CPREF.vp){const NB=28,bins=new Array(NB).fill(0),bh=(hi-lo)/NB;V.forEach(b=>{const a=clamp(Math.floor((b.l-lo)/bh),0,NB-1),z=clamp(Math.floor((b.h-lo)/bh),0,NB-1);const per=(b.v||0)/(z-a+1);for(let k=a;k<=z;k++)bins[k]+=per});
+    const tot=bins.reduce((x,y)=>x+y,0)||1,mx=Math.max(...bins)||1,maxW=plotW*0.32;
+    // 두꺼운 구간 묶기 (최대 4개)
+    const zone=new Array(NB).fill(-1),zs=[];
+    bins.map((v,k)=>[v,k]).sort((x,y)=>y[0]-x[0]).forEach(([v,k])=>{if(v<mx*0.35||zone[k]>=0)return;
+      const nb=[k-1,k+1].map(j=>j>=0&&j<NB?zone[j]:-1).find(z=>z>=0);
+      if(nb!=null&&nb>=0&&v>=zs[nb].peak*0.5){zone[k]=nb;zs[nb].a=Math.min(zs[nb].a,k);zs[nb].b=Math.max(zs[nb].b,k);zs[nb].sum+=v}
+      else if(zs.length<4){zone[k]=zs.length;zs.push({a:k,b:k,peak:v,sum:v,pk:k})}});
+    zs.forEach(z=>{z.lo=lo+z.a*bh;z.hi=lo+(z.b+1)*bh;z.share=z.sum/tot;z.poc=lo+(z.pk+0.5)*bh});
+    {const ord=zs.map((z,i)=>i).sort((x,y)=>zs[y].share-zs[x].share);const remap={};ord.forEach((o,n)=>remap[o]=n);for(let k=0;k<NB;k++)if(zone[k]>=0)zone[k]=remap[zone[k]];const nz=ord.map(o=>zs[o]);zs.length=0;nz.forEach(z=>zs.push(z))}
+    const VPC=['239,68,68','245,158,11','234,179,8','132,204,22'];
+    if(ch.hlZone!=null&&zs[ch.hlZone]){const z=zs[ch.hlZone];const y1=Y(z.hi),y2=Y(z.lo);g.fillStyle=`rgba(${VPC[ch.hlZone]},.10)`;g.fillRect(0,y1,plotW,y2-y1);g.strokeStyle=`rgba(${VPC[ch.hlZone]},.8)`;g.setLineDash([4,3]);g.strokeRect(.5,y1+.5,plotW-1,y2-y1-1);g.setLineDash([])}
+    bins.forEach((v,k)=>{const y1=Y(lo+(k+1)*bh),y2=Y(lo+k*bh),bw=v/mx*maxW;const zi=zone[k];
+      g.fillStyle=zi>=0?`rgba(${VPC[zi]},${(0.28+0.4*v/mx).toFixed(2)})`:'rgba(96,165,250,.13)';g.fillRect(plotW-bw,y1+0.5,bw,Math.max(1,y2-y1-1))});
+    zs.forEach((z,i)=>{const y=Y(z.poc),bw=bins[z.pk]/mx*maxW,x=plotW-bw-10;if(y<top+8||y>priceB-8)return;g.fillStyle=`rgb(${VPC[i]})`;g.beginPath();g.arc(x,y,7.5,0,7);g.fill();g.fillStyle='#0F172A';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(String(i+1),x,y+3.5)});
+    vpZones=zs;poc=zs.length?zs[0].poc:null}
   // 격자·가격축
   const tags=[];const lc=B[n-1].c;
   const ticks=niceTicks(lo,hi,5);
@@ -712,11 +729,11 @@ function drawChart(ch){
   g.restore();
   // 거래량
   const vmax=Math.max(...V.map(b=>b.v||0))||1;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],hh=(b.v||0)/vmax*volH;g.fillStyle=b.c>=b.o?'rgba(34,211,160,.45)':'rgba(255,107,107,.45)';g.fillRect(X(i)-bw/2,h-padB-hh,bw,hh)}g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='left';g.fillText('거래량',plotW+6,h-padB-volH+10);
-  g.save();g.beginPath();g.rect(0,top,plotW,priceB-top);g.clip();
+  g.save();g.beginPath();g.rect(0,0,plotW,priceB+16);g.clip();
   // 수평선
   lines.forEach(l=>{if(!isNum(l.v))return;const y=Y(l.v);if(y<top||y>priceB){tags.push({y:y<top?top:priceB,t:`${l.t} ${fmt(l.v)} ${y<top?'↑':'↓'}`,c:l.c,soft:true,edge:true});return}
     g.strokeStyle=l.c;g.globalAlpha=l.thin?.55:.9;g.setLineDash(l.dash||[]);g.lineWidth=l.w||1.1;g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(plotW,Math.round(y)+.5);g.stroke();g.setLineDash([]);g.globalAlpha=1;tags.push({y,t:l.t+' '+fmt(l.v),c:l.c,soft:l.thin})});
-  if(poc&&Y(poc)>top&&Y(poc)<priceB)tags.push({y:Y(poc),t:'매물대 '+fmt(poc),c:'#FBBF24',soft:true});
+  if(poc&&Y(poc)>top&&Y(poc)<priceB)tags.push({y:Y(poc),t:'매물대① '+fmt(poc),c:'#EF4444',soft:true});
   // 파동 (일봉)
   if(ch.tf==='D'&&CPREF.wave&&A.W){const L=A.W.labels.filter(p=>p.i>=s0-1&&p.i<=s1).sort((a,b)=>a.i-b.i);const allL=A.W.labels.slice().sort((a,b)=>a.i-b.i);
     g.lineWidth=1.8;for(let k=1;k<allL.length;k++){const a=allL[k-1],b=allL[k];if(b.i<s0||a.i>=s1)continue;g.strokeStyle=b.i<=A.W.Hm.i?'rgba(248,250,252,.9)':'#FBBF24';g.beginPath();g.moveTo(X(a.i),Y(a.v));g.lineTo(X(b.i),Y(b.v));g.stroke()}g.lineWidth=1;
@@ -737,8 +754,21 @@ function drawChart(ch){
     const x=X(i);if(x<18||x>plotW-18)continue;g.fillText(lab,x,h-5)}
   // 십자선
   if(ch.cross>=Math.max(0,s0)&&ch.cross<Math.min(n,s1)){const x=X(ch.cross),yc=Y(B[ch.cross].c);g.strokeStyle='rgba(226,232,240,.55)';g.setLineDash([3,3]);g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,h-padB);g.moveTo(0,Math.round(yc)+.5);g.lineTo(plotW,Math.round(yc)+.5);g.stroke();g.setLineDash([]);g.fillStyle='#F8FAFC';g.beginPath();g.arc(x,yc,3.5,0,7);g.fill()}
+  vpList(ch,vpZones,lc);
   ch.geo={X,cw,s0,plotW};const ov=ch.root.querySelector('.cscroll');if(ov){ov.style.width=(w-plotW)+'px'}infoRow(ch,B[ch.cross>=0&&ch.cross<n?ch.cross:n-1],ch.cross>0?B[ch.cross-1]:B[n-2]);
 }
+function vpList(ch,zs,price){
+  const el=ch.root.querySelector('.cvp');if(!el)return;if(!CPREF.vp||!zs||!zs.length){if(el.innerHTML)el.innerHTML='';return}
+  const f=ch.A.fmt,avgP=isNum(ch.A.beP)&&!ch.A.plan?ch.A.beP:null;const VPC=['#EF4444','#F59E0B','#EAB308','#84CC16'];
+  const sig=zs.map(z=>[Math.round(z.lo),Math.round(z.hi),Math.round(z.share*100)].join(',')).join('|')+ch.hlZone+ch.tf;if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  const rows=zs.map((z,i)=>{const pos=z.lo>price?'up':z.hi<price?'dn':'in';const d=pos==='up'?z.lo/price-1:pos==='dn'?z.hi/price-1:0;
+    const th=z.share>=0.2?'매우 두꺼움':z.share>=0.12?'두꺼움':'보통';
+    const txt=pos==='up'?`현재가보다 ${pct(d)} 위 · 이 가격에 산 사람이 많아 오르면 <b class="dn">팔려는 물량(저항)</b>이 나올 수 있어요`
+      :pos==='dn'?`현재가보다 ${pct(d)} 아래 · 거래가 많았던 가격이라 떨어져도 <b class="up">버팀목(지지)</b>이 될 수 있어요`
+      :`지금 가격이 이 구간 안 · 사고팔기 공방 중, <b class="info">위로 뚫으면 상승 탄력</b>`;
+    const mine=avgP&&avgP>=z.lo&&avgP<=z.hi?'<span class="vtag">내 본전가 포함</span>':'';
+    return `<button type="button" class="vrow2${ch.hlZone===i?' on':''}" data-vpz="${i}"><span class="vn" style="background:${VPC[i]}">${i+1}</span><span class="vb"><b>${f(z.lo)} ~ ${f(z.hi)}</b> <span class="vs" style="color:${VPC[i]}">${th} · 거래 ${Math.round(z.share*100)}%</span> ${mine}<br><span class="vt">${txt}</span></span></button>`}).join('');
+  el.innerHTML=`<div class="vh">📊 매물대 순위 <span class="mut">(지금 보이는 기간 기준 · 누르면 차트에 표시)</span></div>${rows}`}
 function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function shortNum(v,A){return A.kr?Math.round(v).toLocaleString('ko-KR'):(v>=100?v.toFixed(0):v.toFixed(2))}
 function infoRow(ch,b,pb){const el=ch.root.querySelector('.cinfo');if(!b){el.innerHTML=`<span class="mut">${esc(ch.src||'')}</span>`;return}const f=ch.A.fmt;const chg=pb?b.c/pb.c-1:null;
@@ -773,7 +803,8 @@ function bindChart(ch){
 }
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('click',e=>{const b=e.target.closest('.cbox button');if(!b)return;const root=b.closest('.cbox');const ch=CHARTS[root.id];if(!ch)return;
-  if(b.dataset.tf){setTF(ch,b.dataset.tf);syncBtns(ch)}
+  if(b.dataset.vpz!=null){const i=+b.dataset.vpz;ch.hlZone=ch.hlZone===i?null:i;drawChart(ch)}
+  else if(b.dataset.tf){setTF(ch,b.dataset.tf);syncBtns(ch)}
   else if(b.dataset.tg){CPREF[b.dataset.tg]=!CPREF[b.dataset.tg];store.set('mulin_chart_pref',CPREF);syncBtns(ch);drawChart(ch)}
   else if(b.dataset.cfs){root.classList.toggle('cfull');b.textContent=root.classList.contains('cfull')?'✕':'⤢';document.body.style.overflow=root.classList.contains('cfull')?'hidden':'';setTimeout(()=>drawChart(ch),30)}});
 function infoGrid(A,sym){const P=A.P;if(!P.length)return '';const b=P[P.length-1],f=A.fmt;const y=P.slice(-252);const fd=CTXD&&CTXD.fund&&CTXD.fund[sym]||{};
