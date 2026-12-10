@@ -47,6 +47,16 @@ button:active{transform:scale(.98)}
 .sum{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .sum .t{min-width:0;overflow-wrap:anywhere}
 .hint{font-size:11.5px;color:var(--mut);margin-top:4px}
+.qbox{border:2px solid var(--line);background:linear-gradient(180deg,rgba(148,163,184,.08),rgba(148,163,184,.02));border-radius:14px;padding:12px 14px 10px;margin:0 0 12px}
+.qbox.up{border-color:rgba(52,211,153,.6);background:linear-gradient(180deg,rgba(52,211,153,.13),rgba(52,211,153,.03))}.qbox.dn{border-color:rgba(248,113,113,.6);background:linear-gradient(180deg,rgba(248,113,113,.13),rgba(248,113,113,.03))}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}.qlab{color:var(--mut);font-weight:700}
+.qst{padding:2px 8px;border-radius:99px;font-weight:700;background:rgba(148,163,184,.15);color:var(--mut)}.qst.live{color:#F87171;background:rgba(248,113,113,.14);animation:qbl 1.6s infinite}.qst.w{color:var(--warn);background:rgba(251,191,36,.14)}
+@keyframes qbl{50%{opacity:.55}}
+.qmain{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:6px 0 2px}.qp{font-size:32px;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.qp.mut{color:var(--tx)}
+.qchg{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}.qkrw{font-size:13px;color:var(--mut)}
+.qext{font-size:12.5px;color:var(--mut);margin-top:3px}.qext i{font-style:normal;color:var(--warn)}
+.qfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--mut)}
+.qre{flex:none;font-size:14px;font-weight:800;padding:8px 14px;border-radius:10px;border:1px solid var(--info);background:rgba(56,189,248,.15);color:var(--info);min-height:40px}.qre:disabled{opacity:.6}
 .up{color:var(--up)}.dn{color:var(--dn)}.warn{color:var(--warn)}.info{color:var(--info)}.mut{color:var(--mut)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
 .b-up{color:var(--up);background:rgba(52,211,153,.12)}.b-dn{color:var(--dn);background:rgba(248,113,113,.12)}.b-warn{color:var(--warn);background:rgba(251,191,36,.12)}
@@ -226,11 +236,11 @@ async function resolveSym(q){
 function barsFromYahoo(j){const r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r)throw new Error('no data');const q=r.indicators.quote[0];const out=[];
   (r.timestamp||[]).forEach((t,i)=>{const c=q.close[i];if(c==null||!isFinite(c))return;const o=q.open[i]??c;out.push({d:ymd(new Date(t*1000)),o,h:Math.max(q.high[i]??c,o,c),l:Math.min(q.low[i]??c,o,c),c,v:q.volume[i]||0})});
   if(out.length<5)throw new Error('short');if(r.meta&&r.meta.currency==null&&!out.length)throw new Error('bad');return {prices:out,currency:r.meta&&r.meta.currency,name:r.meta&&(r.meta.shortName||r.meta.longName),price:r.meta&&r.meta.regularMarketPrice}}
-async function loadSnap(sym){const f=encodeURIComponent(sym)+'.json';const b=await siteGet('data/snapshot/bars/'+f,8000).catch(()=>siteGet('data/snapshot/lb/'+f,8000));if(!Array.isArray(b)||b.length<5)throw new Error('none');
+async function loadSnap(sym,bust){const f=encodeURIComponent(sym)+'.json'+(bust?'?t='+Date.now():'');const b=await siteGet('data/snapshot/bars/'+f,8000).catch(()=>siteGet('data/snapshot/lb/'+f,8000));if(!Array.isArray(b)||b.length<5)throw new Error('none');
   const prices=b.map(x=>{const d=String(x[0]);return {d:d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8),o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]||0}}).filter(x=>x.c>0);
   return {prices,currency:/\.(KS|KQ)$/i.test(sym)?'KRW':'USD',src:'네이버 금융 일봉 스냅샷 (ai-stock-pro, 지연)',sym}}
-async function loadPrices(sym,alt,ysym){
-  let snap=null;try{snap=await loadSnap(sym)}catch(e){if(alt){try{snap=await loadSnap(alt)}catch(e2){}}}
+async function loadPrices(sym,alt,ysym,bust){
+  let snap=null;try{snap=await loadSnap(sym,bust)}catch(e){if(alt){try{snap=await loadSnap(alt,bust)}catch(e2){}}}
   if(snap)return snap;
   if(ysym)sym=ysym;
   const ys=/\.(KS|KQ)$/i.test(sym)?sym:sym.replace(/\./g,'-');
@@ -252,6 +262,95 @@ async function loadFx(){
   for(const t of tries){try{const r=await t();if(isNum(r.fx)&&r.fx>800&&r.fx<3000)return r}catch(e){}}
   return Object.assign({fallback:true},FX_FALLBACK);
 }
+
+/* ---------- 실시간 현재가 (한국: 네이버 JSONP 실시간 · 미국: 프록시 네이버 → TradingView → Yahoo) ---------- */
+function tzParts(ms,tz){const o={};new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date(ms)).forEach(p=>o[p.type]=p.value);
+  return {d:`${o.year}-${o.month}-${o.day}`,hm:(+o.hour%24)*100+(+o.minute),wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday)}}
+function prevWeekday(day){const t=new Date(day+'T12:00:00Z');do{t.setUTCDate(t.getUTCDate()-1)}while(t.getUTCDay()===0||t.getUTCDay()===6);return t.toISOString().slice(0,10)}
+/* 시세가 속한 거래일: 장중이면 오늘, 장 시작 전·주말이면 직전 평일 */
+function tradeDay(ms,tz,openHM,isOpen){const p=tzParts(ms,tz);if(isOpen)return p.d;if(p.wd===0||p.wd===6||p.hm<openHM)return prevWeekday(p.d);return p.d}
+function mktOpen(ms,tz,o,c){const p=tzParts(ms,tz);return p.wd>=1&&p.wd<=5&&p.hm>=o&&p.hm<c}
+let JPN=0;
+function jsonp(url,ms){return new Promise((res,rej)=>{const cb='__jp'+(++JPN)+Date.now().toString(36);const s=document.createElement('script');
+  const done=()=>{clearTimeout(t);window[cb]=()=>{};s.remove()};const t=setTimeout(()=>{done();rej(new Error('timeout'))},ms||7000);
+  window[cb]=j=>{done();res(j)};s.onerror=()=>{done();rej(new Error('jsonp'))};s.charset='EUC-KR';s.src=url+(url.includes('?')?'&':'?')+'_callback='+cb;document.head.appendChild(s)})}
+const nnum=s=>{if(s==null)return null;if(typeof s==='number')return s;const v=parseFloat(String(s).replace(/[,+]/g,''));return isNaN(v)?null:v};
+async function quoteKR(sym){
+  const code=sym.replace(/\.(KS|KQ)$/i,'');
+  const j=await jsonp('https://polling.finance.naver.com/api/realtime?query=SERVICE_ITEM:'+encodeURIComponent(code)+'&_='+Date.now(),7000);
+  const a=j&&j.result&&j.result.areas&&j.result.areas[0];const d=a&&a.datas&&a.datas[0];if(!d||!(d.nv>0))throw new Error('no quote');
+  const sg=(d.rf==='4'||d.rf==='5')?-1:(d.rf==='3'?0:1);const at=(j.result&&j.result.time)||Date.now();
+  const open=d.ms==='OPEN'&&mktOpen(at,'Asia/Seoul',900,1530);
+  let ext=null;const o=d.nxtOverMarketPriceInfo;
+  if(o&&nnum(o.overPrice)>0){const osg=o.compareToPreviousPrice&&(o.compareToPreviousPrice.code==='4'||o.compareToPreviousPrice.code==='5')?-1:1;
+    ext={label:'NXT '+(o.tradingSessionType==='PRE_MARKET'?'프리마켓':o.tradingSessionType==='AFTER_MARKET'?'애프터마켓':'메인마켓'),price:nnum(o.overPrice),pct:osg*Math.abs(nnum(o.fluctuationsRatio)||0),active:String(o.overMarketStatus||'').toUpperCase()==='OPEN'}}
+  return {price:d.nv,chg:sg*Math.abs(d.cv||0),pct:sg*Math.abs(d.cr||0),o:d.ov,h:d.hv,l:d.lv,v:d.aq,open,d:tradeDay(at,'Asia/Seoul',900,open),at,fetched:Date.now(),src:'네이버 금융',delay:0,ext}}
+async function quoteUSProxy(sym){
+  const base=(window.APP_CONFIG&&APP_CONFIG.proxy||'').replace(/\/+$/,'');if(!base)throw new Error('no proxy');
+  const t=sym.toUpperCase().replace(/-/g,'.');const dot=t.indexOf('.');const cands=dot>0?[t.slice(0,dot)+t.slice(dot+1).toLowerCase()]:[t+'.O',t,t+'.K'];
+  for(const c of cands){try{const j=await tget(base+'/?u='+encodeURIComponent('https://polling.finance.naver.com/api/realtime/worldstock/stock/'+c),6000);const d=j&&j.datas&&j.datas[0];
+    if(!d||!(nnum(d.closePriceRaw??d.closePrice)>0))continue;if(d.symbolCode&&d.symbolCode.toUpperCase().replace(/[ -]/g,'.')!==t)continue;
+    const sg=d.compareToPreviousPrice&&(d.compareToPreviousPrice.code==='4'||d.compareToPreviousPrice.code==='5')?-1:1;const at=Date.parse(String(d.localTradedAt||'').replace(/(\.\d{3})\d+/,'$1'))||Date.now();
+    const open=String(d.marketStatus).toUpperCase()==='OPEN'&&mktOpen(Date.now(),'America/New_York',930,1600);
+    let ext=null;const o=d.overMarketPriceInfo;if(o&&nnum(o.overPrice)>0){const osg=o.compareToPreviousPrice&&(o.compareToPreviousPrice.code==='4'||o.compareToPreviousPrice.code==='5')?-1:1;ext={label:o.tradingSessionType==='PRE_MARKET'?'프리마켓':'애프터마켓',price:nnum(o.overPrice),pct:osg*Math.abs(nnum(o.fluctuationsRatio)||0),active:String(o.overMarketStatus||'').toUpperCase()==='OPEN'}}
+    return {price:nnum(d.closePriceRaw??d.closePrice),chg:sg*Math.abs(nnum(d.compareToPreviousClosePriceRaw??d.compareToPreviousClosePrice)||0),pct:sg*Math.abs(nnum(d.fluctuationsRatioRaw??d.fluctuationsRatio)||0),
+      o:nnum(d.openPriceRaw??d.openPrice),h:nnum(d.highPriceRaw??d.highPrice),l:nnum(d.lowPriceRaw??d.lowPrice),v:nnum(d.accumulatedTradingVolumeRaw??d.accumulatedTradingVolume),open,d:tzParts(at,'America/New_York').d,at,fetched:Date.now(),src:'네이버 금융',delay:0,ext}}catch(e){}}
+  throw new Error('proxy fail')}
+async function quoteUSTV(sym){
+  const t=sym.toUpperCase().replace(/-/g,'.');const c=new AbortController();const tm=setTimeout(()=>c.abort(),7000);
+  try{const r=await fetch('https://scanner.tradingview.com/america/scan',{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({filter:[{left:'name',operation:'equal',right:t}],columns:['close','change','change_abs','open','high','low','volume','time','last_bar_update_time','premarket_close','postmarket_close','update_mode'],range:[0,5]})});
+    if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const L=(j.data||[]);const it=L.find(x=>/^(NASDAQ|NYSE|AMEX|NYSE ?ARCA|ARCA|CBOE|BATS):/i.test(x.s))||L[0];if(!it)throw new Error('none');
+    const [close,pc,ch,o,h,l,v,time,upd,pre,post,mode]=it.d;if(!(close>0))throw new Error('bad');
+    const now=Date.now(),open=mktOpen(now,'America/New_York',930,1600),np=tzParts(now,'America/New_York');
+    let ext=null;if(!open&&np.wd>=1&&np.wd<=5){if(np.hm>=1600&&post>0)ext={label:'애프터마켓',price:post,pct:(post/close-1)*100,active:np.hm<2000};else if(np.hm<930&&np.hm>=400&&pre>0)ext={label:'프리마켓',price:pre,pct:(pre/close-1)*100,active:true}}
+    const dl=/delayed/i.test(mode||'')?(parseInt(String(mode).replace(/\D/g,''))||900)/60:0;
+    return {price:close,chg:ch,pct:pc,o,h,l,v,open,d:time?tzParts(time*1000,'America/New_York').d:tradeDay(now,'America/New_York',930,open),at:(upd||time||now/1000)*1000,fetched:now,src:'TradingView',delay:dl,ext}}
+  finally{clearTimeout(tm)}}
+async function quoteUSYahoo(sym){
+  const j=await viaProxies(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym.replace(/\./g,'-'))}?range=1d&interval=5m&_=${Date.now()}`,false,7000);
+  const m=j&&j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta;if(!m||!(m.regularMarketPrice>0))throw new Error('no');
+  const pc=m.chartPreviousClose||m.previousClose;const at=(m.regularMarketTime||Date.now()/1000)*1000;const open=mktOpen(Date.now(),'America/New_York',930,1600);
+  return {price:m.regularMarketPrice,chg:pc?m.regularMarketPrice-pc:null,pct:pc?(m.regularMarketPrice/pc-1)*100:null,h:m.regularMarketDayHigh,l:m.regularMarketDayLow,v:m.regularMarketVolume,open,d:tzParts(at,'America/New_York').d,at,fetched:Date.now(),src:'Yahoo Finance',delay:0,ext:null}}
+async function liveQuote(sym,ysym){
+  if(!sym)return null;const kr=/\.(KS|KQ)$/i.test(sym);
+  try{if(kr)return await quoteKR(sym);
+    const s=ysym||sym;
+    try{return await quoteUSProxy(s)}catch(e){}
+    try{return await quoteUSTV(s)}catch(e){}
+    return await quoteUSYahoo(s)}catch(e){return null}}
+/* 일봉 마지막 봉을 실시간 시세로 갱신 (같은 날이면 덮어쓰기, 새 거래일이면 봉 추가) */
+function applyQuote(P,q){
+  if(!q||!Array.isArray(P)||!P.length||!(q.price>0)||!q.d)return P;const last=P[P.length-1];
+  if(q.d===last.d){const n=P.slice();n[n.length-1]=Object.assign({},last,{c:q.price,h:Math.max(last.h,q.price,q.h||0),l:Math.min(last.l,q.price,q.l>0?q.l:q.price),v:q.v>0?q.v:last.v});return n}
+  if(q.d>last.d){if(!q.open&&q.price===last.c&&(!q.v||q.v===last.v))return P;
+    return P.concat([{d:q.d,o:q.o>0?q.o:q.price,h:Math.max(q.h||0,q.price),l:q.l>0?Math.min(q.l,q.price):q.price,c:q.price,v:q.v||0}])}
+  return P}
+function hmsKST(ms){return new Date(ms).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
+/* 현재가 박스 */
+function qboxHTML(q,kr,fx,ctx,sym,fbPrice,fbDay){
+  if(!kr&&isNum(fx))QFX[sym]=fx;
+  const fp=v=>kr?Math.round(v).toLocaleString('ko-KR')+'원':'$'+(v>=1000?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(v<1?4:2));
+  const price=q&&q.price>0?q.price:fbPrice;
+  const sign=q&&isNum(q.pct)?(q.pct>0?1:q.pct<0?-1:0):0;const c=sign>0?'up':sign<0?'dn':'mut';
+  let st,stc;
+  if(!q){st='실시간 조회 실패 · '+(fbDay?fbDay.slice(5).replace('-','/')+' 종가':'최근 종가');stc='w'}
+  else if(q.open&&!q.delay){st='● 실시간 · 장중';stc='live'}
+  else if(q.open){st=`● 장중 · 최대 ${Math.round(q.delay)}분 지연`;stc='live'}
+  else{st=`장 마감 · ${q.d.slice(5).replace('-','/')} 종가`;stc='cl'}
+  const chg=q&&isNum(q.chg)&&isNum(q.pct)?`<span class="qchg ${c}">${sign>0?'▲':sign<0?'▼':'—'} ${kr?Math.round(Math.abs(q.chg)).toLocaleString('ko-KR'):Math.abs(q.chg).toFixed(2)} (${q.pct>0?'+':''}${q.pct.toFixed(2)}%)</span>`:'';
+  const ext=q&&q.ext&&q.ext.price>0?`<div class="qext">${esc(q.ext.label)}${q.ext.active?' <i>진행 중</i>':''} <b class="${cl(q.ext.pct)}">${fp(q.ext.price)} (${q.ext.pct>0?'+':''}${q.ext.pct.toFixed(2)}%)</b></div>`:'';
+  return `<div class="qbox ${c}" data-qctx="${esc(ctx)}" data-qsym="${esc(sym)}" data-qopen="${q&&q.open?1:0}" data-qat="${q?q.fetched||Date.now():0}">
+    <div class="qtop"><span class="qlab">현재가</span><span class="qst ${stc}">${st}</span></div>
+    <div class="qmain"><b class="qp ${c}">${isNum(price)?fp(price):'-'}</b>${chg}</div>
+    ${!kr&&isNum(price)&&isNum(fx)?`<div class="qkrw">≈ ${won(price*fx)}</div>`:''}${ext}
+    <div class="qfoot"><span>${q?hmsKST(q.fetched||Date.now())+' 갱신 · '+esc(q.src):'잠시 후 다시 눌러 주세요'}</span><button type="button" class="qre" data-qre="${esc(ctx)}">↻ 새로고침</button></div></div>`}
+/* 화면에 떠 있는 현재가 박스만 주기적으로 갱신 (장중 20초, 장외 3분) */
+setInterval(async()=>{if(document.hidden)return;for(const b of $$('.qbox')){const open=b.dataset.qopen==='1',at=+b.dataset.qat||0;if(Date.now()-at<(open?18000:180000))continue;
+  const sym=b.dataset.qsym,kr=/\.(KS|KQ)$/i.test(sym);b.dataset.qat=Date.now();const q=await liveQuote(sym);if(!q||!document.body.contains(b))continue;
+  const fx=kr?1:(QFX[sym]||null);const t=document.createElement('div');t.innerHTML=qboxHTML(q,kr,fx,b.dataset.qctx,sym);b.replaceWith(t.firstElementChild);
+  const cc=CACHE[sym];if(cc&&cc.prices&&b.dataset.qctx==='mine'){cc.q=q;cc.prices=applyQuote(cc.prices,q)}}},6000);
+const QFX={};
 
 /* ---------- 지표 ---------- */
 function SMA(a,n){const o=new Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];if(i>=n-1)o[i]=s/n}return o}
@@ -590,6 +689,7 @@ function renderOut(){
    <div class="pn">${A.act==='BUY'?'👉 물타기 1차부터 지정가로 걸어두고, 1차 매도가 오면 일부 회수':A.act==='HOLD'?(A.noCut?`👉 지금은 대기. ${f(A.up)} 돌파 또는 물타기 조건 3개 충족 시 1차, ${f(A.down)} 이탈하면 물타기 보류`:`👉 지금은 대기. ${f(A.up)} 돌파 시 물타기, ${f(A.down)} 이탈 시 축소`):'👉 물타기보다 반등 매도가 먼저. 손절선은 꼭 지키기'}${p.cash?'':' · 물타기 수량은 보유의 30% 기준(가용현금 입력 시 자동 조정)'}</div>
   </div>`;
   o.innerHTML=`<div class="card">
+    ${qboxHTML(data.q,A.kr,A.fx,'mine',p.sym,A.price,A.P.length?A.P[A.P.length-1].d:null)}
     <div class="vrow"><span class="badge ${bc}">${lab}</span><div class="vname"><small style="font-size:13px">${f(A.price)}${A.kr?'':` (${won(A.curK)})`} · ${last} 기준${fxs}</small></div></div>
     <div class="why">${esc(why(A))}</div>
     <div class="k3">
@@ -734,7 +834,7 @@ function mountChart(id,A,sym){
 function syncBtns(ch){ch.root.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===ch.tf));ch.root.querySelectorAll('[data-tg]').forEach(b=>b.classList.toggle('on',!!CPREF[b.dataset.tg]))}
 async function setTF(ch,tf,first){
   ch.tf=tf;ch.cross=-1;clearInterval(ch.timer);const msg=ch.root.querySelector('.cmsg');msg.textContent='';
-  if(tf==='D'){ch.bars=ch.A.P;ch.src='일봉 · '+(ch.A.data&&ch.A.data.src?'네이버 금융 스냅샷':'수동')}
+  if(tf==='D'){ch.bars=ch.A.P;ch.src='일봉 · '+(ch.A.data&&ch.A.data.src?'네이버 금융 스냅샷':'수동')+(ch.A.data&&ch.A.data.q?' + 실시간 현재가 반영':'')}
   else if(tf==='W'||tf==='M'){ch.bars=aggBars(ch.A.P,tf);ch.src=(tf==='W'?'주봉':'월봉')+' (일봉 합산)'}
   else{msg.textContent='분봉 불러오는 중…';drawChart(ch);try{ch.bars=await loadIntraday(ch.sym,tf);ch.src=LASTSRC;msg.textContent='';
       ch.timer=setInterval(async()=>{if(!document.body.contains(ch.root)){clearInterval(ch.timer);return}try{const b=await loadIntraday(ch.sym,tf);ch.src=LASTSRC;const atEnd=ch.start+ch.count>=ch.bars.length;ch.bars=b;if(atEnd)ch.start=Math.max(0,b.length-ch.count);drawChart(ch)}catch(e){}},60000)}
@@ -949,13 +1049,14 @@ async function doLook(sym,nm){
 
 /* ---------- 동작 ---------- */
 function showLoading(msg){$('#out').innerHTML=`<div class="card load"><div class="spin"></div>${esc(msg)}</div>`}
-async function fetchFor(p,force){
+async function fetchFor(p,force,quiet){
   const c=CACHE[p.sym];if(!force&&c&&c.ts&&Date.now()-new Date(c.ts).getTime()<10*60*1000&&c.prices&&c.prices.length)return;
-  showLoading(`${p.name} 시세${/\.(KS|KQ)$/i.test(p.sym)?'':'·환율'} 불러오는 중…`);
+  if(!quiet)showLoading(`${p.name} 시세${/\.(KS|KQ)$/i.test(p.sym)?'':'·환율'} 불러오는 중…`);
   const kr=/\.(KS|KQ)$/i.test(p.sym);
-  const [pr,fx]=await Promise.all([loadPrices(p.sym,p.alt,p.ysym),kr?Promise.resolve(null):loadFx()]);
+  const [pr,fx,q]=await Promise.all([loadPrices(p.sym,p.alt,p.ysym,force),kr?Promise.resolve(null):loadFx(),liveQuote(p.sym,p.ysym)]);
   const n=Object.assign({},c||{});
   if(pr){n.prices=pr.prices;n.currency=pr.currency;n.src=pr.src;n.sym=pr.sym;if(pr.sym!==p.sym&&!pr.sym.includes('-')){p.sym=pr.sym}n.ts=new Date().toISOString()}
+  n.q=q||null;if(q&&n.prices)n.prices=applyQuote(n.prices,q);
   if(fx){if(!fx.fallback||!n.fx||n.fxFb){n.fx=fx.fx;n.fxSrc=fx.src;n.fxFb=!!fx.fallback}}
   if(pr&&pr.currency==='KRW')n.fx=1;
   CACHE[p.sym]=n;save();
@@ -994,19 +1095,24 @@ document.addEventListener('click',async e=>{
   if(t.id==='addNew'){D.sel=null;editing=true;renderAll();$('#iName').focus();return}
   if(t.id==='edit'){editing=true;renderInput();return}
   if(t.id==='reload'){await fetchFor(cur(),true);renderAll();return}
+  if(t.dataset.qre){if(t.disabled)return;t.disabled=true;t.textContent='불러오는 중…';const ctx=t.dataset.qre;
+    try{if(ctx==='mine'){if(cur()){await fetchFor(cur(),true,true);renderAll(true)}}else{const a=DETAIL[ctx.slice(2)];if(a)await openDetail(...a,true)}}
+    finally{if(document.body.contains(t)){t.disabled=false;t.textContent='↻ 새로고침'}}return}
   if(t.id==='mApply'){const p=cur();const mp=$('#mP'),mf=$('#mF');if(mp&&isNum(num(mp.value)))p.priceManual=num(mp.value);if(mf&&isNum(num(mf.value)))p.fxManual=num(mf.value);save();renderAll();return}
   if(t.id==='delPos'){if(confirm(`'${cur().name}'을(를) 삭제할까요?`)){D.list=D.list.filter(x=>x.id!==D.sel);D.sel=D.list.length?D.list[0].id:null;editing=!D.list.length;save();renderAll()}}
 });
 let FXNOW=null;
 async function getFx(){if(FXNOW)return FXNOW;const c=Object.values(CACHE).find(x=>x&&x.fx&&x.fx>100&&!x.fxFb);if(c)return FXNOW=c.fx;const f=await loadFx();return FXNOW=f.fx}
-async function openDetail(sym,boxSel,cid,back,nm0,ysym){boxSel=boxSel||'#rankBody';cid=cid||'cd';if(back==null)back=true;
-  const rb=$(boxSel);if(!rb)return;const nm=nm0||nameOf(sym);const kr=/\.(KS|KQ)$/.test(sym);
-  rb.innerHTML=`<div class="load"><div class="spin"></div>${esc(nm)} 신경망·파동 분석 중…</div>`;window.scrollTo({top:0});
+const DETAIL={};
+async function openDetail(sym,boxSel,cid,back,nm0,ysym,quiet){boxSel=boxSel||'#rankBody';cid=cid||'cd';if(back==null)back=true;
+  const rb=$(boxSel);if(!rb)return;const nm=nm0||nameOf(sym);const kr=/\.(KS|KQ)$/.test(sym);DETAIL[cid]=[sym,boxSel,cid,back,nm0,ysym];
+  if(!quiet){rb.innerHTML=`<div class="load"><div class="spin"></div>${esc(nm)} 신경망·파동 분석 중…</div>`;window.scrollTo({top:0})}
   try{
-    const [snap,fx]=await Promise.all([loadPrices(sym,null,ysym||(LISTS&&(LISTS.find(x=>x.sym===sym)||{}).ysym)),kr?Promise.resolve(1):getFx()]);if(!snap||!snap.prices||snap.prices.length<5)throw new Error('no data');
-    const P=snap.prices,price=P[P.length-1].c;
+    const ys=ysym||(LISTS&&(LISTS.find(x=>x.sym===sym)||{}).ysym);
+    const [snap,fx,q]=await Promise.all([loadPrices(sym,null,ys,!!quiet),kr?Promise.resolve(1):getFx(),liveQuote(sym,ys)]);if(!snap||!snap.prices||snap.prices.length<5)throw new Error('no data');
+    const P=applyQuote(snap.prices,q),price=P[P.length-1].c;
     const pos={id:'tmp',sym,name:nm,qty:1,avgK:price*fx,cash:0,rules:{maxLoss:-100,adc:0,maxAvgDown:2}};
-    const A=analyze(pos,{prices:P,fx,currency:kr?'KRW':'USD',sym,src:snap.src});
+    const A=analyze(pos,{prices:P,fx,currency:kr?'KRW':'USD',sym,src:snap.src,q});
     const f=A.fmt,W=A.W,tc=t=>{const v=A.touch(t);return v==null?'':Math.round(v*100)+'%'};
     const kw=v=>kr?'':` <small class="mut">${won(v*fx)}</small>`;
     // 매수 1차: 바닥 구간이 현재가 근처면 현재가, 아니면 e1 / 2차: 바닥 구간
@@ -1023,6 +1129,7 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym){boxSel=boxSel||'#rankBod
     const row=(lab,cls,v,qty,why,pr)=>`<div class="pr"><span>${lab}</span><b class="${cls}">${f(v)}${kr?'':`<br><small>${won(v*fx)}</small>`}</b><b style="font-size:12.5px">${qty}</b><span class="s">${why}</span><span class="pp">${pr}</span></div>`;
     rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}
      <div class="vrow" style="margin-top:6px"><span class="badge ${vc}" style="font-size:16px">${vd}</span><div class="vname"><b>${esc(nm)} <span class="mut" style="font-size:12px">${esc(sym.replace(/\.(KS|KQ)$/,''))}</span></b><small>${f(price)}${kr?'':` (${won(price*fx)})`} · ${P[P.length-1].d.slice(5).replace('-','/')} 기준</small></div></div>
+     ${qboxHTML(q,kr,fx,'d:'+cid,sym,price,P[P.length-1].d)}
      <div class="why">${esc(vtxt)}</div>
      ${chartHTML(cid)}
      ${infoGrid(A,sym)}
