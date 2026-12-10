@@ -98,11 +98,11 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p aicache
-          if [ "$(cat aicache/day.txt 2>/dev/null)" != "${{ steps.aiday.outputs.day }}" ]; then
+          if [ "$(cat aicache/day.txt 2>/dev/null)" != "${{ steps.aiday.outputs.day }}" ] || ! grep -q '"book"' aicache/model.json 2>/dev/null; then   # 책 규칙 특징 도입 전 모델이면 즉시 재학습
             python3 -m pip install --quiet numpy
             python3 tools/pwa/context.py site/data/snapshot aicache/context.json data || true
             python3 tools/pwa/longbars.py site/data/snapshot aicache/longbars data || true
-            # 기본·맥락 모델을 같은 검증 기간으로 비교해 더 좋은 쪽만 저장 (둘 다 기준선 미만이면 이전 모델 유지)
+            # 기본·맥락·책 규칙 모델을 같은 검증 기간으로 비교해 더 좋은 쪽만 저장 (둘 다 기준선 미만이면 이전 모델 유지)
             python3 tools/pwa/train_model.py aicache/longbars aicache/model_new.json aicache/context.json && mv aicache/model_new.json aicache/model.json || echo "::warning::새 AI 모델이 기준 미달 — 이전 모델 유지"
             echo "${{ steps.aiday.outputs.day }}" > aicache/day.txt
           fi

@@ -99,6 +99,7 @@ details>summary::-webkit-details-marker{display:none}
 .ud i{display:flex;align-items:center;font-style:normal;white-space:nowrap;overflow:hidden}
 .ud .u{background:rgba(52,211,153,.25);color:var(--up);padding-left:6px}.ud .d{background:rgba(248,113,113,.22);color:var(--dn);justify-content:flex-end;padding-right:6px}
 .ai{font-size:13px;margin:6px 0 2px;line-height:1.45}
+.bk{font-size:13px;line-height:1.45;margin:4px 0}
 .rc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}.rc>div{background:#1E293B;border-radius:10px;padding:6px 8px}.rc span{display:block;font-size:11.5px}.rc b{font-size:16px;display:block}.rc small{font-size:11px;color:var(--mut)}
 .hz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}.hz>div{background:#1E293B;border-radius:8px;padding:4px;text-align:center}.hz span{display:block;font-size:11px;color:var(--mut)}.hz b{font-size:16px}
 .tips{margin:2px 0 4px;padding-left:18px;font-size:13px;line-height:1.5}
@@ -288,8 +289,70 @@ function ctxFeat(sym,P){if(!CTXD||!P||P.length<21)return null;const i=P.length-1
   const m=serAt(mk,date,20),f=serAt('FX',date,20);if(!m||!f||m[2]==null)return null;const mk20=m[0]/m[1]-1;const ind=CTXD.fund[sym]&&CTXD.fund[sym].ind;
   const sect=ind&&MODEL&&MODEL.sectNow&&MODEL.sectNow[ind]!=null?MODEL.sectNow[ind]:0;
   return [tanh(mk20*8),tanh((m[0]/m[2]-1)*8),tanh(((P[i].c/P[i-20].c)/(1+mk20)-1)*5),tanh((f[0]/f[1]-1)*20),tanh(sect*5)]}
+/* ---------- 📚 책 차트 규칙 (tools/pwa/book_rules.py 와 같은 식) ----------
+   고짹짹 「상승하는 차트의 규칙」 · TradingLoot 「Chart Patterns & Candlesticks」 · Market Unclouded 「How to Read a Stock Chart」 */
+const BOOK_N=17,BOOK_WARM=140;
+function bookPrep(P){const o=P.map(x=>x.o||x.c),h=P.map(x=>x.h),l=P.map(x=>x.l),c=P.map(x=>x.c),v=P.map(x=>x.v||0);
+  return {o,h,l,c,v,s5:SMA(c,5),s20:SMA(c,20),s60:SMA(c,60),s120:SMA(c,120),v20:SMA(v,20),atr:ATR(P,14)}}
+function bookFeat(B,i){const {o,h,l,c,v,s5,s20,s60,s120,v20}=B;const ai=B.atr[i];
+  if(i<BOOK_WARM||i>=c.length||!(ai>0)||s120[i-20]==null||!(c[i]>0))return null;
+  const mn=(a,s,e)=>{let m=Infinity;for(let k=s;k<e;k++)if(a[k]<m)m=a[k];return m},mx=(a,s,e)=>{let m=-Infinity;for(let k=s;k<e;k++)if(a[k]>m)m=a[k];return m};
+  const ci=c[i],oi=o[i],hi=h[i],li=l[i];const vr=v[i]/(v20[i-1]+1);
+  const lo120=mn(l,i-119,i+1),hi120=mx(h,i-119,i+1);const pos=hi120<=lo120?0.5:(ci-lo120)/(hi120-lo120);
+  const eps=ci*1e-9;const rng=hi-li,body=Math.abs(ci-oi),uw=rng>0?(hi-Math.max(oi,ci))/rng:0,lw=rng>0?(Math.min(oi,ci)-li)/rng:0;const heavy=tanh(Math.max(0,vr-1.5));
+  const up3=[0,1,2].every(k=>c[i-k]>o[i-k])&&c[i]>c[i-1]&&c[i-1]>c[i-2],dn3=[0,1,2].every(k=>c[i-k]<o[i-k])&&c[i]<c[i-1]&&c[i-1]<c[i-2];const pre=c[i-3]/c[i-13]-1;
+  const f1=up3&&pre<0?1:dn3&&pre>0?-1:0;
+  const f2=uw*heavy*(1-2*pos);
+  const sup20=mn(l,i-20,i);const holds=li>=sup20*0.99?1:-1;const f3=lw*(holds*(1-pos)-pos*heavy);
+  const f4=tanh((ci-mn(l,i-19,i+1))/ai/3),f5=tanh((mx(h,i-60,i)-ci)/ai/3);
+  const top=mx(c,i-60,i);const f6=tanh((ci/top-1)*10);
+  const f7=tanh(vr>0?Math.log(vr+1e-6):-3);
+  const f8=tanh((s120[i]/s120[i-20]-1)*20);
+  const xs=[ci,s5[i],s20[i],s60[i],s120[i]];let cnt=0;for(let p=0;p<5;p++)for(let q=p+1;q<5;q++)if(xs[p]-xs[q]>eps)cnt++;const f9=cnt/5-1;
+  let f10=0;for(const [sa,sb] of [[s5,s20],[s20,s60]]){for(let k=0;k<10;k++){const j=i-k,d0=sa[j]-sb[j],d1=sa[j-1]-sb[j-1];if(d0>eps&&d1<=eps){f10+=0.5*(1-k/10);break}if(d0<-eps&&d1>=-eps){f10-=0.5*(1-k/10);break}}}
+  let f11=0;if(s120[i]-s120[i-5]>eps){let cr=false;for(let k=1;k<=10;k++){const j=i-k;if(c[j-1]<s120[j-1]&&c[j]>s120[j]&&v[j]>1.5*(v20[j-1]+1)){cr=true;break}}
+    if(cr){const near=s120[i]*0.99<=ci&&ci<=s120[i]+ai?1:0,bear=ci<oi?1:0;f11=0.5+0.25*near+0.25*bear}}
+  let f12=0;const pl=[],ph=[];for(let j=i-57;j<i-2;j++){if(l[j]<=mn(l,j-3,j)&&l[j]<=mn(l,j+1,j+4))pl.push(j);if(h[j]>=mx(h,j-3,j)&&h[j]>=mx(h,j+1,j+4))ph.push(j)}
+  if(pl.length>=2){const j1=pl[pl.length-2],j2=pl[pl.length-1];if(j2-j1>=5&&Math.abs(l[j2]/l[j1]-1)<0.03){const neck=mx(h,j1,j2+1);if(neck>Math.max(l[j1],l[j2])*1.05){if(ci>neck)f12+=1;else if(ci<Math.min(l[j1],l[j2])*0.98)f12-=0.5;else f12+=0.4}}}
+  if(ph.length>=2){const j1=ph[ph.length-2],j2=ph[ph.length-1];if(j2-j1>=5&&Math.abs(h[j2]/h[j1]-1)<0.03){const tr=mn(l,j1,j2+1);if(tr<Math.min(h[j1],h[j2])*0.95){if(ci<tr)f12-=1;else if(ci>Math.max(h[j1],h[j2])*1.02)f12+=0.5;else f12-=0.4}}}
+  f12=clamp(f12,-1,1);
+  let f13=0;for(let j=i-1;j>i-60;j--){if(h[j]<l[j-1]&&l[j-1]>ci){if(mx(h,j,i+1)<l[j-1]){f13=tanh((l[j-1]-ci)/ai/3);break}}}
+  const f14=-tanh(Math.max(0,oi/c[i-1]-1-0.03)*20);
+  const t=c[i-1]/c[i-6]-1;let f15=0;
+  if(rng>0&&body<=rng*0.4){if(lw*rng>=2*body&&uw<=0.15)f15+=t<-0.03?1:t>0.03?-0.5:0;if(uw*rng>=2*body&&lw<=0.15)f15+=t<-0.03?0.5:t>0.03?-1:0}
+  const po=o[i-1],pc=c[i-1],pbody=Math.abs(pc-po),prng=h[i-1]-l[i-1];
+  if(prng>0&&pbody>prng*0.1){if(pc<po&&ci>oi&&oi<=pc&&ci>=po&&t<0)f15+=1;if(pc>po&&ci<oi&&oi>=pc&&ci<=po&&t>0)f15-=1}
+  f15=clamp(f15,-1,1);
+  const vrp=v[i-1]/(v20[i-2]+1);const f16=Math.max(vr,vrp)>2.5&&((pc>po&&ci<oi)||(pc<po&&ci>oi))&&pos<0.7?1:0;
+  const f17=s20[i]-s20[i-5]>eps&&ci<oi&&vr<0.8&&(ci-sup20)<=0.7*ai&&ci>=sup20?1:0;
+  return [f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17]}
+/* 오늘 켜진 책 규칙을 사람 말로 — [이름, +1 좋음/-1 주의, 설명, 출처] */
+function bookRules(P){if(!P||P.length<=BOOK_WARM)return null;const B=bookPrep(P),i=P.length-1,f=bookFeat(B,i);if(!f)return null;const R=[];
+  const add=(s,t,why,src)=>R.push({s,t,why,src});const G='고짹짹',T='TradingLoot',M='Market Unclouded';
+  if(f[0]>0)add(1,'적삼병','하락 끝에 양봉 3개 연속 — 상승 전환 신호',G);if(f[0]<0)add(-1,'흑삼병','상승 끝에 음봉 3개 연속 — 하락 전환 신호',G);
+  if(f[1]>0.08)add(1,'낮은 자리 거래량 윗꼬리','매물을 소화(매집)하는 흔적일 수 있어요',G);if(f[1]<-0.08)add(-1,'높은 자리 거래량 윗꼬리','많이 오른 뒤 대량 윗꼬리 — 세력 이탈 경계',G);
+  if(f[2]>0.25)add(1,'지지선 지킨 아랫꼬리','20일 저점을 안 깨고 꼬리 — 지지 확인',G);if(f[2]<-0.15)add(-1,'지지선 깬 아랫꼬리','지지선 이탈 또는 고점권 대량 꼬리',G);
+  if(f[5]>0&&f[5]<0.3)add(1,'빼꼼 돌파','60일 박스 상단을 살짝 넘겨 마감 — 거래량 확인 필요',G);else if(f[5]>=0.3&&f[6]>0.4)add(1,'거래량 실린 박스 돌파','강한 거래량으로 박스 상단 돌파',M);else if(f[5]>=0.3)add(0,'거래량 약한 돌파','돌파했지만 거래량이 약하면 되밀리기 쉬워요',M);
+  if(f[7]>0.3)add(1,'120일선 우상향','장기 추세가 살아있는 종목 — 물려도 회복 쉬움',G);if(f[7]<-0.3)add(-1,'120일선 하락','장기 추세가 꺾인 종목 — 반등은 짧게',G);
+  if(f[8]>=0.8)add(1,'이평 정배열','종가>5>20>60>120일선 — 상승 추세 정렬',M);if(f[8]<=-0.8)add(-1,'이평 역배열','큰 이평이 위에서 누르는 하락 정렬',M);
+  if(f[9]>0.2)add(1,'골든크로스','최근 단기 이평이 장기 이평을 위로 돌파',G);if(f[9]<-0.2)add(-1,'데드크로스','최근 단기 이평이 장기 이평을 아래로 돌파',G);
+  if(f[10]>=1)add(1,'★120선 눌림 복합규칙','120선 상승·대량 돌파 후 120선까지 음봉 눌림 — 책의 핵심 매수 자리',G);else if(f[10]>0)add(1,'120선 대량 돌파','최근 2주 안에 대량 거래로 120선 돌파 — 눌림 대기',G);
+  if(f[11]>=1)add(1,'쌍바닥 확정','두 저점 사이 고점(넥라인)을 돌파',T);else if(f[11]>0)add(1,'쌍바닥 진행 중','넥라인 돌파 전엔 아직 패턴이 아니에요',T);
+  if(f[11]<=-1)add(-1,'쌍봉 확정','두 고점 사이 저점을 이탈',T);else if(f[11]<0)add(-1,'쌍봉 경계','비슷한 고점 두 번 — 사이 저점 이탈 주의',T);
+  if(f[12]>0.1)add(1,'위에 안 메운 갭','하락 갭은 메우러 올라가는 경우가 많아요',G);
+  if(f[13]<-0.3)add(-1,'시초 갭상승 과열','큰 갭상승은 갭을 메우며 밀리기 쉬워요',G);
+  if(f[14]>0.4)add(1,'반전 캔들(망치·상승장악)','하락 뒤 나온 반전 캔들 — 다음 봉 확인 필요',T);if(f[14]<-0.4)add(-1,'반전 캔들(유성·하락장악)','상승 뒤 나온 하락 반전 캔들',T);
+  if(f[15]>0)add(1,'매집 캔들','거래량 터진 양봉+음봉 — 매물 소화 흔적',G);
+  if(f[16]>0)add(1,'음봉 지지 눌림','20일선 상승 중 거래량 적은 음봉이 지지선 근처',G);
+  if(f[3]<0.15)add(0,'지지선 바로 위','손절 기준(지지선)이 가까워 손실을 짧게 끊기 좋아요',M);if(f[4]<0.15)add(0,'저항선 바로 아래','위 매물대가 가까워 저항 아래서 나눠 팔기',G);
+  const sc=R.reduce((a,r)=>a+r.s,0);return {R,sc,f}}
+function bookHTML(P){const B=bookRules(P);if(!B)return '';const used=MODEL&&MODEL.book&&MODEL.book.used;
+  const items=B.R.length?B.R.map(r=>`<div class="bk"><b class="${r.s>0?'up':r.s<0?'dn':'warn'}">${r.s>0?'▲':r.s<0?'▼':'●'} ${esc(r.t)}</b> <span class="mut">${esc(r.why)} · ${esc(r.src)}</span></div>`).join(''):'<div class="mut">오늘은 책 규칙에 걸리는 뚜렷한 신호가 없어요.</div>';
+  return `<div class="wv"><div class="ph"><b>📚 책으로 본 차트</b><span class="mut">${used?'신경망 학습에 반영됨':'규칙 해설'}</span></div>${items}
+    <div class="hint" style="margin-top:4px">규칙 합계 <b class="${B.sc>0?'up':B.sc<0?'dn':'mut'}">${B.sc>0?'+':''}${B.sc}</b> · 책 규칙은 확률을 조금 높여 줄 뿐, 확정 신호가 아니에요.</div></div>`}
 function globalAI(fc0,sym,P){if(!MODEL||!fc0)return null;let fc=fc0;
-  if(MODEL.feat==='ctx'||MODEL.feat==='rel'){const e=ctxFeat(sym,P);if(!e)return null;fc=MODEL.feat==='ctx'?fc0.concat(e):fc0.concat([e[2],e[4]])}
+  if(MODEL.feat==='ctx'||MODEL.feat==='rel'||MODEL.feat==='bookrel'){const e=ctxFeat(sym,P);if(!e)return null;fc=MODEL.feat==='ctx'?fc0.concat(e):fc0.concat([e[2],e[4]])}
+  if(/^book/.test(MODEL.feat||'')){const bf=P&&P.length>BOOK_WARM?bookFeat(bookPrep(P),P.length-1):null;if(!bf)return null;fc=fc.concat(bf)}
   if(fc.length!==MODEL.mu.length)return null;const x=fc.map((v,k)=>(v-MODEL.mu[k])/MODEL.sd[k]);const out=[0,0,0];
   for(const m of MODEL.models){let a=x;for(let k=0;k<m.W.length;k++){const W=m.W[k],b=m.b[k];const z=b.map((bb,j)=>{let s=bb;for(let q=0;q<a.length;q++)s+=a[q]*W[q][j];return s});a=k<m.W.length-1?z.map(Math.tanh):z}
     const mx=Math.max(...a);const e=a.map(v=>Math.exp(v-mx));const sm=e.reduce((p,q)=>p+q,0);e.forEach((v,k)=>out[k]+=v/sm/MODEL.models.length)}
@@ -537,6 +600,7 @@ function renderOut(){
     ${chartHTML('cm')}
     ${infoGrid(A,p.sym)}
     ${wave}
+    ${A.P&&A.P.length?bookHTML(A.P):''}
     ${plan}
     ${recHTML(A,p)}
     ${A.lossOver?`<div class="alert" style="margin-top:6px">⚠ 손실 ${pct(A.ret)} — 정한 허용선 ${p.rules.maxLoss}% 초과. 물타기 금지, 규칙대로 정리 검토.</div>`:''}
@@ -962,6 +1026,7 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym){boxSel=boxSel||'#rankBod
      <div class="why">${esc(vtxt)}</div>
      ${chartHTML(cid)}
      ${infoGrid(A,sym)}
+     ${bookHTML(P)}
      ${W?`<div class="wv"><div class="wst">🌊 ${esc(W.stageTxt)}</div>
        <div class="wrow"><span>바닥 신호</span><div class="pbar"><i style="width:${bot}%;background:var(--${bot>=60?'up':bot>=35?'warn':'dn'})"></i></div><b>${bot}점</b></div>
        <div class="wrow"><span>방향 확률</span><div class="ud"><i class="u" style="width:${Math.round(pu*100)}%">▲ ${Math.round(pu*100)}%</i><i class="d" style="width:${100-Math.round(pu*100)}%">${100-Math.round(pu*100)}% ▼</i></div></div>

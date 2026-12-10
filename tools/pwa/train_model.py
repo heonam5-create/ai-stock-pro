@@ -11,6 +11,8 @@
 """
 import json, os, sys, glob, math, time, datetime, bisect
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from book_rules import book_feats, NB, WARM, NAMES as BOOK_NAMES
 
 H = 10
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -142,19 +144,21 @@ def build(bars_dir, ctx=None):
         except Exception:
             continue
         if len(arr) < 120: continue
-        h, l, c, v = arr[:, 1], arr[:, 2], arr[:, 3], arr[:, 4]
+        o, h, l, c, v = arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3], arr[:, 4]
         F, a = features(h, l, c, v)
+        BK = book_feats(o, h, l, c, v, a)
         ap = np.sort((a / c)[60:][~np.isnan((a / c)[60:])])
         if not len(ap): continue
         thr = min(0.15, max(0.025, ap[len(ap) // 2] * math.sqrt(H) * 0.8))
         ind = ctx.ind.get(sym) if use_ctx else None
-        for i in range(60, len(c) - H):
-            if np.isnan(F[i]).any(): continue
+        for i in range(WARM, len(c) - H):
+            if np.isnan(F[i]).any() or np.isnan(BK[i]).any(): continue
             row = list(F[i])
             if use_ctx:
                 e = ctx_feats(ctx, sym, dates[i], c[i], c[i - 20], sect_by.get((ind, dates[i]), 0.0) if ind else 0.0)
                 if e is None: continue
                 row += e
+            row += list(BK[i])
             r = c[i + H] / c[i] - 1
             X.append(row); Y.append(1 if r > thr else 2 if r < -thr else 0); T.append(dates[i])
         used += 1
@@ -247,11 +251,17 @@ def main():
     if len(X) < 2000:
         print('학습 표본 부족:', len(X)); sys.exit(1)
     seeds = [11, 22, 33, 44, 55]
+    # 열 순서: 기본 11 | (맥락 5) | 책 규칙 NB
+    nctx = X.shape[1] - 11 - NB
+    Bk = X[:, 11 + nctx:]
     cands = {"base": (X[:, :11], [11, 48, 24, 3])}
-    if X.shape[1] > 11:
-        cands["ctx"] = (X, [X.shape[1], 48, 24, 3])                       # 기본 + 시장·환율·상대강도·업종
-        rel = np.concatenate([X[:, :11], X[:, [13, 15]]], axis=1)          # 기본 + 상대강도·업종 (시장 분위기 제외)
+    cands["book"] = (np.concatenate([X[:, :11], Bk], axis=1), [11 + NB, 48, 24, 3])   # 기본 + 책 규칙
+    if nctx == 5:
+        Cx = X[:, 11:16]
+        cands["ctx"] = (X[:, :16], [16, 48, 24, 3])                       # 기본 + 시장·환율·상대강도·업종
+        rel = np.concatenate([X[:, :11], Cx[:, [2, 4]]], axis=1)           # 기본 + 상대강도·업종 (시장 분위기 제외)
         cands["rel"] = (rel, [13, 48, 24, 3])
+        cands["bookrel"] = (np.concatenate([rel, Bk], axis=1), [13 + NB, 48, 24, 3])   # 기본 + 상대강도·업종 + 책 규칙
     res_ev = {}
     for k, (Xk, sz) in cands.items():
         res_ev[k] = evaluate(Xk, Y, T, sz, seeds)
@@ -267,12 +277,14 @@ def main():
     for s_ in seeds:
         net = Net(sizes, s_ + 100); net.train(Xs, Y, np.ones(3), epochs=20, seed=s_)
         models.append({'W': [np.round(w, 5).tolist() for w in net.W], 'b': [np.round(b, 5).tolist() for b in net.b]})
-    res = {'version': 2, 'H': H, 'feat': best, 'nf': int(Xb.shape[1]), 'arch': sizes, 'ensemble': len(models),
+    res = {'version': 3, 'H': H, 'feat': best, 'nf': int(Xb.shape[1]), 'arch': sizes, 'ensemble': len(models),
            'mu': np.round(mu, 6).tolist(), 'sd': np.round(sd, 6).tolist(), 'models': models,
            'valAcc': round(ev['acc'], 4), 'base': round(ev['base'], 4), 'skill': round(ev['skill'], 5),
            'topUpHit': round(ev['topUp'], 4), 'baseUp': round(ev['baseUp'], 4), 'topDnHit': round(ev['topDn'], 4), 'baseDn': round(ev['baseDn'], 4),
            'prior': np.round(ev['prior'], 4).tolist(), 'bias': np.round(ev['bias'], 5).tolist(), 'lift': round(ev['lift'], 3), 'compare': {k: round(v['skill'], 5) for k, v in res_ev.items()},
            'sectNow': {k: round(v, 5) for k, v in sect_now.items()} if best != 'base' else {},
+           'book': {'n': NB, 'names': BOOK_NAMES, 'warm': WARM, 'used': best.startswith('book'),
+                    'sources': ['고짹짹 「상승하는 차트의 규칙」', 'TradingLoot 「Chart Patterns & Candlesticks」', 'Market Unclouded 「How to Read a Stock Chart」']},
            'samples': int(len(X)), 'stocks': int(used), 'valSamples': ev['nval'],
            'trainedAt': datetime.datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')}
     os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
