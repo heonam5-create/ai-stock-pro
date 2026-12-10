@@ -57,6 +57,10 @@ button:active{transform:scale(.98)}
 .qext{font-size:12.5px;color:var(--mut);margin-top:3px}.qext i{font-style:normal;color:var(--warn)}
 .qfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--mut)}
 .qre{flex:none;font-size:14px;font-weight:800;padding:8px 14px;border-radius:10px;border:1px solid var(--info);background:rgba(56,189,248,.15);color:var(--info);min-height:40px}.qre:disabled{opacity:.6}
+.bk2{padding:9px 0;border-top:1px solid rgba(51,65,85,.6)}.bk2 b{font-size:15px}.bkt{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.bkt.up{background:rgba(52,211,153,.15)}.bkt.dn{background:rgba(248,113,113,.15)}.bkt.warn{background:rgba(251,191,36,.15)}
+.bkw{font-size:13.5px;color:var(--tx);margin-top:4px;line-height:1.5}.bks{font-size:13.5px;color:var(--mut);margin-top:2px;line-height:1.5}
+.bksum{font-size:14px;line-height:1.55;background:rgba(56,189,248,.08);border-radius:10px;padding:8px 10px;margin:4px 0 4px}
 .up{color:var(--up)}.dn{color:var(--dn)}.warn{color:var(--warn)}.info{color:var(--info)}.mut{color:var(--mut)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
 .b-up{color:var(--up);background:rgba(52,211,153,.12)}.b-dn{color:var(--dn);background:rgba(248,113,113,.12)}.b-warn{color:var(--warn);background:rgba(251,191,36,.12)}
@@ -427,28 +431,47 @@ function bookFeat(B,i){const {o,h,l,c,v,s5,s20,s60,s120,v20}=B;const ai=B.atr[i]
   return [f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17]}
 /* 오늘 켜진 책 규칙을 사람 말로 — [이름, +1 좋음/-1 주의, 설명, 출처] */
 function bookRules(P){if(!P||P.length<=BOOK_WARM)return null;const B=bookPrep(P),i=P.length-1,f=bookFeat(B,i);if(!f)return null;const R=[];
-  const add=(s,t,why,src)=>R.push({s,t,why,src});const G='고짹짹',T='TradingLoot',M='Market Unclouded';
-  if(f[0]>0)add(1,'적삼병','하락 끝에 양봉 3개 연속 — 상승 전환 신호',G);if(f[0]<0)add(-1,'흑삼병','상승 끝에 음봉 3개 연속 — 하락 전환 신호',G);
-  if(f[1]>0.08)add(1,'낮은 자리 거래량 윗꼬리','매물을 소화(매집)하는 흔적일 수 있어요',G);if(f[1]<-0.08)add(-1,'높은 자리 거래량 윗꼬리','많이 오른 뒤 대량 윗꼬리 — 세력 이탈 경계',G);
-  if(f[2]>0.25)add(1,'지지선 지킨 아랫꼬리','20일 저점을 안 깨고 꼬리 — 지지 확인',G);if(f[2]<-0.15)add(-1,'지지선 깬 아랫꼬리','지지선 이탈 또는 고점권 대량 꼬리',G);
-  if(f[5]>0&&f[5]<0.3)add(1,'빼꼼 돌파','60일 박스 상단을 살짝 넘겨 마감 — 거래량 확인 필요',G);else if(f[5]>=0.3&&f[6]>0.4)add(1,'거래량 실린 박스 돌파','강한 거래량으로 박스 상단 돌파',M);else if(f[5]>=0.3)add(0,'거래량 약한 돌파','돌파했지만 거래량이 약하면 되밀리기 쉬워요',M);
-  if(f[7]>0.3)add(1,'120일선 우상향','장기 추세가 살아있는 종목 — 물려도 회복 쉬움',G);if(f[7]<-0.3)add(-1,'120일선 하락','장기 추세가 꺾인 종목 — 반등은 짧게',G);
-  if(f[8]>=0.8)add(1,'이평 정배열','종가>5>20>60>120일선 — 상승 추세 정렬',M);if(f[8]<=-0.8)add(-1,'이평 역배열','큰 이평이 위에서 누르는 하락 정렬',M);
-  if(f[9]>0.2)add(1,'골든크로스','최근 단기 이평이 장기 이평을 위로 돌파',G);if(f[9]<-0.2)add(-1,'데드크로스','최근 단기 이평이 장기 이평을 아래로 돌파',G);
-  if(f[10]>=1)add(1,'★120선 눌림 복합규칙','120선 상승·대량 돌파 후 120선까지 음봉 눌림 — 책의 핵심 매수 자리',G);else if(f[10]>0)add(1,'120선 대량 돌파','최근 2주 안에 대량 거래로 120선 돌파 — 눌림 대기',G);
-  if(f[11]>=1)add(1,'쌍바닥 확정','두 저점 사이 고점(넥라인)을 돌파',T);else if(f[11]>0)add(1,'쌍바닥 진행 중','넥라인 돌파 전엔 아직 패턴이 아니에요',T);
-  if(f[11]<=-1)add(-1,'쌍봉 확정','두 고점 사이 저점을 이탈',T);else if(f[11]<0)add(-1,'쌍봉 경계','비슷한 고점 두 번 — 사이 저점 이탈 주의',T);
-  if(f[12]>0.1)add(1,'위에 안 메운 갭','하락 갭은 메우러 올라가는 경우가 많아요',G);
-  if(f[13]<-0.3)add(-1,'시초 갭상승 과열','큰 갭상승은 갭을 메우며 밀리기 쉬워요',G);
-  if(f[14]>0.4)add(1,'반전 캔들(망치·상승장악)','하락 뒤 나온 반전 캔들 — 다음 봉 확인 필요',T);if(f[14]<-0.4)add(-1,'반전 캔들(유성·하락장악)','상승 뒤 나온 하락 반전 캔들',T);
-  if(f[15]>0)add(1,'매집 캔들','거래량 터진 양봉+음봉 — 매물 소화 흔적',G);
-  if(f[16]>0)add(1,'음봉 지지 눌림','20일선 상승 중 거래량 적은 음봉이 지지선 근처',G);
-  if(f[3]<0.15)add(0,'지지선 바로 위','손절 기준(지지선)이 가까워 손실을 짧게 끊기 좋아요',M);if(f[4]<0.15)add(0,'저항선 바로 아래','위 매물대가 가까워 저항 아래서 나눠 팔기',G);
+  /* s: +1 좋은 신호 / -1 주의 신호 / 0 참고 · t: 쉬운 이름 · why: 차트에 보이는 모습 · so: 그래서 어떻게 */
+  const add=(s,t,why,so)=>R.push({s,t,why,so});
+  if(f[0]>0)add(1,'빨간 막대 3개 연속','계속 떨어지다가 3일 연속 오른 날(양봉)이 나왔어요.','떨어지던 흐름이 오르는 쪽으로 바뀌기 시작했다는 뜻일 수 있어요.');
+  if(f[0]<0)add(-1,'파란 막대 3개 연속','계속 오르다가 3일 연속 내린 날(음봉)이 나왔어요.','오르던 흐름이 꺾일 수 있으니 추가 매수는 조심하세요.');
+  if(f[1]>0.08)add(1,'바닥에서 거래 폭발','가격이 낮은 자리에서 거래가 크게 늘고, 위로 올라갔다 밀린 꼬리가 생겼어요.','누군가 싼 가격에 조용히 사 모으고 있을 수 있어요.');
+  if(f[1]<-0.08)add(-1,'꼭대기에서 거래 폭발','많이 오른 자리에서 거래가 크게 터지고 위로 갔다가 밀렸어요.','큰손이 비싸게 팔고 빠져나가는 신호일 수 있어요. 새로 사기엔 위험해요.');
+  if(f[2]>0.25)add(1,'바닥을 지켜냈어요','장중에 내려갔다가 최근 한 달 최저가를 깨지 않고 다시 올라왔어요.','이 가격대에서 사려는 사람이 많다는 뜻이에요. 버팀목이 확인됐어요.');
+  if(f[2]<-0.15)add(-1,'바닥이 깨졌어요','최근 한 달 동안 버티던 가격 아래로 내려갔어요.','버팀목이 무너져 더 내려갈 수 있어요. 손절선을 꼭 확인하세요.');
+  if(f[5]>0&&f[5]<0.3)add(1,'천장을 살짝 뚫었어요','석 달 가까이 막히던 가격(천장)을 겨우 넘겨서 마감했어요.','진짜 돌파인지는 며칠 더 지켜봐야 해요. 거래가 늘면서 버티면 좋아요.');
+  else if(f[5]>=0.3&&f[6]>0.4)add(1,'천장을 힘 있게 뚫었어요','석 달 가까이 막히던 가격을 거래가 크게 늘면서 넘었어요.','많은 사람이 함께 사서 뚫은 거라 믿을 만한 상승 신호예요.');
+  else if(f[5]>=0.3)add(0,'천장은 뚫었지만 힘이 약해요','막히던 가격은 넘었는데 거래가 별로 늘지 않았어요.','힘이 약한 돌파는 다시 밀려 내려오기 쉬워요. 서두르지 마세요.');
+  if(f[7]>0.3)add(1,'긴 흐름은 오르는 중','6개월 평균 가격(120일선)이 계속 올라가고 있어요.','큰 흐름이 살아 있는 종목이라 물려도 회복할 가능성이 높아요.');
+  if(f[7]<-0.3)add(-1,'긴 흐름은 내리는 중','6개월 평균 가격(120일선)이 계속 내려가고 있어요.','큰 흐름이 꺾였어요. 반등이 와도 짧게 끝나기 쉬우니 욕심내지 마세요.');
+  if(f[8]>=0.8)add(1,'평균선이 예쁘게 정렬','현재가가 1주·1달·3달·6달 평균 가격보다 모두 위에 있고, 짧은 평균이 위에 있어요.','전형적인 상승 흐름이에요.');
+  if(f[8]<=-0.8)add(-1,'평균선이 거꾸로 정렬','현재가가 모든 평균 가격 아래에 있고, 긴 평균이 위에서 누르고 있어요.','전형적인 하락 흐름이에요. 오를 때마다 파는 사람이 많아요.');
+  if(f[9]>0.2)add(1,'골든크로스','최근 짧은 기간 평균 가격이 긴 기간 평균 가격을 아래에서 위로 뚫었어요.','요즘 사는 사람들이 예전보다 비싸게 사고 있다는 뜻 — 오름세 신호예요.');
+  if(f[9]<-0.2)add(-1,'데드크로스','최근 짧은 기간 평균 가격이 긴 기간 평균 가격을 위에서 아래로 뚫었어요.','요즘 가격이 예전보다 약해졌다는 뜻 — 내림세 신호예요.');
+  if(f[10]>=1)add(1,'★ 책이 꼽은 최고의 매수 자리','6개월 평균선을 거래 폭발과 함께 뚫은 뒤, 그 선까지 조용히 내려와 쉬고 있어요.','오르기 전 숨 고르기 자리라 책에서 가장 좋은 매수 타이밍으로 봐요.');
+  else if(f[10]>0)add(1,'6개월 평균선을 힘 있게 뚫었어요','최근 2주 안에 거래가 크게 늘면서 6개월 평균 가격을 넘었어요.','바로 따라 사기보다 그 선까지 살짝 내려올 때를 기다리면 좋아요.');
+  if(f[11]>=1)add(1,'W자 바닥 완성 (쌍바닥)','비슷한 바닥을 두 번 찍고, 그 사이 꼭대기 가격을 넘어섰어요.','바닥을 두 번 확인하고 올라가는 모양이라 반등 신호로 봐요.');
+  else if(f[11]>0)add(1,'W자 바닥 만드는 중','비슷한 바닥을 두 번 찍었지만, 아직 가운데 꼭대기는 못 넘었어요.','가운데 꼭대기 가격을 넘으면 그때 진짜 신호예요. 아직은 기다리기.');
+  if(f[11]<=-1)add(-1,'M자 천장 완성 (쌍봉)','비슷한 꼭대기를 두 번 찍고, 그 사이 바닥 가격 아래로 내려갔어요.','두 번 못 넘은 천장이라 더 내려갈 수 있어요. 비중을 줄이는 게 좋아요.');
+  else if(f[11]<0)add(-1,'M자 천장 조심','비슷한 꼭대기를 두 번 찍었어요.','가운데 바닥 가격이 깨지면 하락 신호예요. 그 가격을 지켜보세요.');
+  if(f[12]>0.1)add(1,'위에 빈 구멍이 있어요','예전에 가격이 툭 떨어지면서 차트에 빈칸(갭)이 생겼고 아직 안 메워졌어요.','가격은 이런 빈칸을 다시 메우러 올라가는 경우가 많아요.');
+  if(f[13]<-0.3)add(-1,'아침에 너무 높게 시작','오늘 전날보다 훨씬 높은 가격으로 장이 시작됐어요.','급하게 오른 만큼 다시 밀려 내려오기 쉬워요. 추격 매수는 피하세요.');
+  if(f[14]>0.4)add(1,'떨어진 뒤 반전 모양 캔들','내리다가 망치 모양이나 전날을 감싸는 큰 양봉이 나왔어요.','바닥 신호일 수 있지만, 다음 날도 오르는지 확인하고 판단하세요.');
+  if(f[14]<-0.4)add(-1,'오른 뒤 반전 모양 캔들','오르다가 위로 긴 꼬리나 전날을 감싸는 큰 음봉이 나왔어요.','꼭대기 신호일 수 있어요. 수익 중이면 일부 팔기를 고려하세요.');
+  if(f[15]>0)add(1,'사 모으는 흔적','거래가 크게 터진 상승일과 하락일이 번갈아 나왔어요.','누군가 팔려는 물량을 받아주며 모으고 있을 수 있어요.');
+  if(f[16]>0)add(1,'조용한 눌림','한 달 평균선은 오르는데, 거래 적은 하락일이 버팀목 근처에서 나왔어요.','오르는 흐름 속 잠깐 쉬는 자리라 나눠 사기 좋은 곳이에요.');
+  if(f[3]<0.15)add(0,'버팀목 바로 위','지금 가격이 버팀목(지지선)과 아주 가까워요.','사면 손절선이 가까워 손해를 작게 끊을 수 있는 자리예요.');
+  if(f[4]<0.15)add(0,'천장 바로 아래','지금 가격 바로 위에 팔려는 사람이 많은 가격대(저항선)가 있어요.','오르면 그 근처에서 나눠 파는 걸 생각해 두세요.');
   const sc=R.reduce((a,r)=>a+r.s,0);return {R,sc,f}}
-function bookHTML(P){const B=bookRules(P);if(!B)return '';const used=MODEL&&MODEL.book&&MODEL.book.used;
-  const items=B.R.length?B.R.map(r=>`<div class="bk"><b class="${r.s>0?'up':r.s<0?'dn':'warn'}">${r.s>0?'▲':r.s<0?'▼':'●'} ${esc(r.t)}</b> <span class="mut">${esc(r.why)} · ${esc(r.src)}</span></div>`).join(''):'<div class="mut">오늘은 책 규칙에 걸리는 뚜렷한 신호가 없어요.</div>';
-  return `<div class="wv"><div class="ph"><b>📚 책으로 본 차트</b><span class="mut">${used?'신경망 학습에 반영됨':'규칙 해설'}</span></div>${items}
-    <div class="hint" style="margin-top:4px">규칙 합계 <b class="${B.sc>0?'up':B.sc<0?'dn':'mut'}">${B.sc>0?'+':''}${B.sc}</b> · 책 규칙은 확률을 조금 높여 줄 뿐, 확정 신호가 아니에요.</div></div>`}
+function bookHTML(P){const B=bookRules(P);if(!B)return '';
+  const good=B.R.filter(r=>r.s>0).length,bad=B.R.filter(r=>r.s<0).length;
+  const sum=!B.R.length?'오늘은 책에 나오는 뚜렷한 모양이 없어요. 다른 분석(파동·AI)을 더 참고하세요.'
+    :B.sc>=2?'좋은 모양이 더 많아요 — 오를 쪽에 조금 더 무게가 실려요.':B.sc<=-2?'조심할 모양이 더 많아요 — 내릴 쪽에 조금 더 무게가 실려요.':'좋은 모양과 조심할 모양이 섞여 있어요 — 방향이 아직 애매해요.';
+  const tag=r=>r.s>0?'<span class="bkt up">좋은 신호</span>':r.s<0?'<span class="bkt dn">주의</span>':'<span class="bkt warn">참고</span>';
+  const items=B.R.map(r=>`<div class="bk2">${tag(r)}<b>${esc(r.t)}</b><div class="bkw">👀 ${esc(r.why)}</div><div class="bks">👉 ${esc(r.so)}</div></div>`).join('');
+  return `<div class="wv"><div class="ph"><b>📚 책으로 본 차트</b><span class="mut">쉽게 풀어보기</span></div>
+    <div class="bksum"><span class="up">좋은 신호 ${good}개</span> · <span class="dn">주의 ${bad}개</span><br>${sum}</div>${items}
+    <div class="hint" style="margin-top:6px">차트 책에 나오는 모양을 찾아 쉬운 말로 바꾼 거예요. 확률을 조금 높여 줄 뿐 100% 맞는 신호는 아니에요.</div></div>`}
 function globalAI(fc0,sym,P){if(!MODEL||!fc0)return null;let fc=fc0;
   if(MODEL.feat==='ctx'||MODEL.feat==='rel'||MODEL.feat==='bookrel'){const e=ctxFeat(sym,P);if(!e)return null;fc=MODEL.feat==='ctx'?fc0.concat(e):fc0.concat([e[2],e[4]])}
   if(/^book/.test(MODEL.feat||'')){const bf=P&&P.length>BOOK_WARM?bookFeat(bookPrep(P),P.length-1):null;if(!bf)return null;fc=fc.concat(bf)}
