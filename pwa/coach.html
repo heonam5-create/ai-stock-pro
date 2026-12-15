@@ -142,6 +142,22 @@ details>summary::-webkit-details-marker{display:none}
 .cxl{flex-basis:100%}
 .sgx{font-size:11.5px;font-weight:700;color:var(--mut)}.sgx.up{color:#34D399}.sgx.dn{color:#F87171}
 .sgb{margin-left:auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:8px;background:#475569;color:#fff;white-space:nowrap}.sgb.up{background:#10B981}.sgb.dn{background:#EF4444}
+.csg{display:block;padding:9px 10px 8px}
+.sgh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:var(--mut);margin-bottom:8px}
+.sgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sgk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 7px;background:#111C2E;border:1px solid #243247;border-radius:10px;font-size:13px;font-weight:800;color:#E2E8F0;text-align:center}
+.sgk .sgc{width:34px;height:34px;font-size:15px}
+.sgd{font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.25;padding:0 2px}
+.csg .sgx{display:block;margin-top:7px}
+.sgb{margin-left:0}
+.bz{margin:8px 0 2px;padding:10px 12px;background:#0F1B30;border:1px solid #243247;border-radius:12px}.bz:empty{display:none}
+.bzh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:13.5px}
+.bzs{font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:#475569;color:#fff;white-space:nowrap}.bzs.g{background:#10B981}.bzs.b{background:#0EA5E9}.bzs.y{background:#D97706}.bzs.r{background:#EF4444}
+.bzm{font-size:12.5px;color:#CBD5E1;line-height:1.5;margin-bottom:6px}
+.bzbar{height:9px;background:#1E293B;border-radius:6px;overflow:hidden}.bzbar i{display:block;height:100%;border-radius:6px}
+.bzsc{font-size:12px;color:var(--mut);margin:3px 0 6px;text-align:right}.bzsc b{color:#E2E8F0;font-size:14px}
+.bzl{list-style:none;margin:0 0 6px;padding:0}.bzl li{display:flex;gap:8px;font-size:13px;line-height:1.5;padding:5px 0;border-top:1px solid rgba(51,65,85,.55)}.bzl li:first-child{border-top:0}.bzl li>span:first-child{flex:0 0 20px;text-align:center}
+.bzc{font-size:13.5px;line-height:1.6;background:rgba(56,189,248,.08);border-radius:10px;padding:8px 10px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cscroll{position:absolute;top:0;right:0;bottom:0;width:74px;touch-action:pan-y;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}.cscroll span{font-size:13px;color:#475569;opacity:.8}
@@ -838,15 +854,16 @@ function drawSpark(A,sel){
   const lc=P[P.length-1].c,ly=y(lc);g.fillStyle='#E2E8F0';g.fillRect(w-padR,ly-7,padR,14);g.fillStyle='#0F172A';g.font='bold 10px sans-serif';g.textAlign='left';g.fillText(A.fmt(lc),w-padR+2,ly+3);
 }
 /* ---------- 프로 차트 (핀치 확대·이동, 분/일/주/월, 매물대·파동·피보·이평·매매선) ---------- */
-const CPREF=Object.assign({wave:true,vp:true,fib:false,ma:true,plan:true,rsi:true,macd:true},store.get('mulin_chart_pref')||{});
+const CPREF=Object.assign({wave:true,vp:true,fib:false,ma:true,plan:true,rsi:true,macd:true,ichi:true,brk:true},store.get('mulin_chart_pref')||{});
 const CHARTS={};const IDC={};
 function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="ctb"><div class="tfs">${[['5m','5분'],['15m','15분'],['60m','60분'],['D','일'],['W','주'],['M','월']].map(([k,l])=>`<button type="button" data-tf="${k}">${l}</button>`).join('')}</div><button type="button" class="cfs" data-cfs="1" aria-label="전체 화면">⤢</button></div>
-  <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399'],['rsi','RSI','#A78BFA'],['macd','MACD','#3B82F6']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
+  <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399'],['rsi','RSI','#A78BFA'],['macd','MACD','#3B82F6'],['ichi','일목','#34D399'],['brk','돌파','#F59E0B']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
   <div class="csg"></div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
-  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div>
-  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 RSI·MACD의 평균선이라 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). 두 지표가 같은 방향이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
+  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 두 손가락 벌리기=확대 (가로·세로·대각선 자유) · 오므리기=축소 · 두 손가락으로 끌면 이동 · 한 손가락 끌기=기간 이동 · 두 번 누르면 처음</span></div>
+  <div class="cbk bz"></div>
+  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 MACD의 평균선이라 크로스로 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). <b>일목구름</b>: 가격이 구름 위에 있으면 상승 쪽, 아래면 하락 쪽이에요. RSI·MACD·일목 <b>세 신호가 같은 방향</b>이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
 function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
@@ -905,6 +922,7 @@ function drawChart(ch){
   if(ch.yManual){const c0=(lo+hi)/2+ch.yOff,hf=(hi-lo)/2*ch.yScale;lo=c0-hf;hi=c0+hf}
   ch.yr={lo,hi,top,priceB};
   const cw=plotW/ch.count,X=i=>(i-s0)*cw+cw/2,Y=v=>top+(hi-v)/(hi-lo)*(priceB-top);
+  const ICH=CPREF.ichi?calcIchi(B):null,BK=CPREF.brk?brkGet(ch):null;
   g.save();g.beginPath();g.rect(0,top,plotW,priceB-top);g.clip();
   // 매물대 (보이는 구간 거래량을 가격대별로)
   let poc=null;
@@ -930,11 +948,18 @@ function drawChart(ch){
   const ticks=niceTicks(lo,hi,5);
   // 바닥 구간 박스 (일봉)
   if(ch.tf==='D'&&CPREF.wave&&A.W&&A.W.zone){const y1=Y(A.W.zone[1]),y2=Y(A.W.zone[0]);const x1=Math.max(0,X(Math.max(s0,n-12))-cw/2);if(y2>top&&y1<priceB){g.fillStyle='rgba(251,191,36,.12)';g.fillRect(x1,y1,plotW-x1,Math.max(3,y2-y1));g.strokeStyle='rgba(251,191,36,.55)';g.strokeRect(x1,y1,plotW-x1,Math.max(3,y2-y1));tags.push({y:(y1+y2)/2,t:'바닥 구간',c:'#FBBF24',soft:true})}}
+  // 일목구름
+  if(ICH){for(let i=Math.max(1,s0);i<Math.min(n,s1);i++){const a0=ICH.A[i-1],b0=ICH.B[i-1],a1=ICH.A[i],b1=ICH.B[i];if(a0==null||b0==null||a1==null||b1==null)continue;
+      g.fillStyle=(a0+a1)>=(b0+b1)?'rgba(16,185,129,.16)':'rgba(239,68,68,.16)';g.beginPath();g.moveTo(X(i-1),Y(a0));g.lineTo(X(i),Y(a1));g.lineTo(X(i),Y(b1));g.lineTo(X(i-1),Y(b0));g.closePath();g.fill()}}
   // 이동평균
   if(CPREF.ma){const cs=B.map(b=>b.c);[[5,'#FDE047',1],[20,'#F472B6',1.4],[60,'#60A5FA',1.6]].forEach(([p,col,lw])=>{const m=SMA(cs,p);g.strokeStyle=col;g.lineWidth=lw;g.globalAlpha=.9;g.beginPath();let s=false;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){if(m[i]==null)continue;const x=X(i),y=Y(m[i]);if(!s){g.moveTo(x,y);s=true}else g.lineTo(x,y)}g.stroke();g.globalAlpha=1})}
   // 캔들
   const bw=Math.max(1,Math.min(14,cw*0.68));
   for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],up=b.c>=b.o,col=up?'#22D3A0':'#FF6B6B';const x=X(i);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x)+.5,Y(b.h));g.lineTo(Math.round(x)+.5,Y(b.l));g.stroke();const y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
+  let bkX=null,bkSide=0;
+  if(BK&&BK.found&&Y(BK.hi)>top&&Y(BK.hi)<priceB){const yy=Math.round(Y(BK.hi))+.5,x0=Math.max(0,X(Math.max(s0,BK.bi))-cw/2);g.strokeStyle='#F59E0B';g.lineWidth=1.4;g.setLineDash([6,4]);g.beginPath();g.moveTo(x0,yy);g.lineTo(plotW,yy);g.stroke();g.setLineDash([]);g.lineWidth=1;
+    if(BK.bi>=s0&&BK.bi<s1){const bx=X(BK.bi),by=Y(B[BK.bi].c);bkSide=by>top+60?-1:1;bkX=bx;markAt(g,bx,by,'#F59E0B');pillAt(g,'매물대 돌파',bx,by+bkSide*24,'#F59E0B',plotW)}}
+  if(ICH&&n-1>=s0&&n-1<s1){const sg=ichiSig(ICH,B,n-1);if(sg){const lx=X(n-1),ly=Y(B[n-1].c),col=sg.d>0?SUBC.up:sg.d<0?SUBC.dn:'#64748B';let sd=ly>top+60?-1:1;if(bkX!=null&&Math.abs(bkX-lx)<110&&sd===bkSide)sd=-sd;markAt(g,lx,ly,col);pillAt(g,sg.t,lx,ly+sd*24,col,plotW)}}
   g.restore();
   // 거래량
   const vmax=Math.max(...V.map(b=>b.v||0))||1;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],hh=(b.v||0)/vmax*volH;g.fillStyle=b.c>=b.o?'rgba(34,211,160,.45)':'rgba(255,107,107,.45)';g.fillRect(X(i)-bw/2,hm-padB-hh,bw,hh)}g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='left';g.fillText('거래량',plotW+6,hm-padB-volH+10);
@@ -965,17 +990,18 @@ function drawChart(ch){
     const x=X(i);if(x<18||x>plotW-18)continue;g.fillText(lab,x,h-5)}
   // 십자선
   if(ch.cross>=Math.max(0,s0)&&ch.cross<Math.min(n,s1)){const x=X(ch.cross),yc=Y(B[ch.cross].c);g.strokeStyle='rgba(226,232,240,.55)';g.setLineDash([3,3]);g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,h-axB);g.moveTo(0,Math.round(yc)+.5);g.lineTo(plotW,Math.round(yc)+.5);g.stroke();g.setLineDash([]);g.fillStyle='#F8FAFC';g.beginPath();g.arc(x,yc,3.5,0,7);g.fill()}
-  vpList(ch,vpZones,lc);sigStrip(ch,sigInfo);
+  vpList(ch,vpZones,lc);
+  sigStrip(ch,sigInfo,{on:!!CPREF.ichi,v:CPREF.ichi&&sigInfo?ichiSig(ICH,B,sigInfo.idx):null});
+  {const bel=ch.root.querySelector('.cbk');if(bel){if(CPREF.brk)brkBox(ch,BK);else if(bel.innerHTML){bel.innerHTML='';delete bel.dataset.sig}}}
   ch.geo={X,cw,s0,plotW};const ov=ch.root.querySelector('.cscroll');if(ov){ov.style.width=(w-plotW)+'px'}infoRow(ch,B[ch.cross>=0&&ch.cross<n?ch.cross:n-1],ch.cross>0?B[ch.cross-1]:B[n-2]);
 }
-/* ---------- RSI·MACD 보조 차트 (RSI 30 회복·골든크로스 마커 + 신호 요약) ---------- */
+/* ---------- RSI·MACD·일목 보조 차트 (RSI 30 회복·골든크로스·구름 위 마커 + 세 신호 카드) ---------- */
 const SUBC={rsi:'#A78BFA',macd:'#3B82F6',sig:'#F97316',up:'#10B981',dn:'#EF4444'};
 function calcSub(B){
   const c=B.map(b=>b.c),e12=EMA(c,12),e26=EMA(c,26);
   const macd=c.map((_,i)=>i>=25&&e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
   const sg=EMA(macd,9);
-  const rsi=RSI(c,14),rsig=rsi.map((_,i)=>{if(i<22)return null;let t=0;for(let k=i-8;k<=i;k++){if(rsi[k]==null)return null;t+=rsi[k]}return t/9});
-  return {rsi,rsig,macd,sig:sg.map((x,i)=>i>=25?x:null),hist:macd.map((x,i)=>i>=33&&x!=null&&sg[i]!=null?x-sg[i]:null)};
+  return {rsi:RSI(c,14),macd,sig:sg.map((x,i)=>i>=25?x:null),hist:macd.map((x,i)=>i>=33&&x!=null&&sg[i]!=null?x-sg[i]:null)};
 }
 function subEvents(S,n){
   const rec=[],ob=[],gc=[],dc=[];
@@ -987,25 +1013,41 @@ function subEvents(S,n){
   }
   return {rec,ob,gc,dc};
 }
+/* 방향: RSI=최근 3봉 변화, MACD=시그널선 위/아래, 일목=가격이 구름 위/아래 */
+function rsiDir(S,i){const r=S.rsi[i],r3=i>=3?S.rsi[i-3]:null;return r==null||r3==null?0:(r-r3>1?1:r-r3<-1?-1:0)}
+function macdDir(S,i){const m=S.macd[i],q=S.sig[i];return m==null||q==null?0:(m>q?1:m<q?-1:0)}
+function calcIchi(B){
+  const n=B.length,mid=(i,p)=>{if(i<p-1)return null;let hi=-Infinity,lo=Infinity;for(let k=i-p+1;k<=i;k++){if(B[k].h>hi)hi=B[k].h;if(B[k].l<lo)lo=B[k].l}return (hi+lo)/2};
+  const ten=[],kij=[],sb=[];for(let i=0;i<n;i++){ten.push(mid(i,9));kij.push(mid(i,26));sb.push(mid(i,52))}
+  const A=new Array(n).fill(null),Bs=new Array(n).fill(null);
+  for(let i=26;i<n;i++){const t=ten[i-26],k=kij[i-26];if(t!=null&&k!=null)A[i]=(t+k)/2;Bs[i]=sb[i-26]}
+  return {A,B:Bs};
+}
+function ichiSig(ich,B,i){if(!ich||i<0||i>=B.length)return null;const a=ich.A[i],b=ich.B[i];if(a==null||b==null)return null;const c=B[i].c,hi=Math.max(a,b),lo=Math.min(a,b);return c>hi?{d:1,t:'구름 위'}:c<lo?{d:-1,t:'구름 아래'}:{d:0,t:'구름 속'}}
 function fmtM(v){const A=Math.abs(v);return (v<0?'-':'')+(A>=100?Math.round(A).toLocaleString('en-US'):A>=10?A.toFixed(1):A>=1?A.toFixed(2):A>=0.01?A.toFixed(3):A.toFixed(4))}
+function pillAt(g,txt,cx,cy,bg,lim){g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+14;const x=clamp(cx,tw/2+2,lim-tw/2-2);roundRect(g,x-tw/2,cy-9,tw,18,9);g.fillStyle=bg;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,x,cy+4)}
+function markAt(g,x,y,col){g.fillStyle=col;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.fillStyle='#0B1324';g.beginPath();g.arc(x,y,2.8,0,7);g.fill()}
 function drawSub(g,ch,o){
   const {B,n,s0,s1,X,cw,plotW,w,hm,top,rsiH,macdH,SUB}=o;
-  const help=ch.root.querySelector('.chelp');if(help)help.style.display=(SUB.rsi||SUB.macd)?'':'none';
-  if(!SUB.rsi&&!SUB.macd)return null;
+  const help=ch.root.querySelector('.chelp');if(help)help.style.display=(SUB.rsi||SUB.macd||CPREF.ichi)?'':'none';
   const S=calcSub(B),E=subEvents(S,n),a=Math.max(0,s0),b=Math.min(n,s1);
   const ci=ch.cross>=a&&ch.cross<b?ch.cross:-1,idx=ci>=0?ci:n-1;
   const bw=Math.max(1,Math.min(12,cw*0.62));
-  const guides=[];
+  const guides=[];let lastX=null;
   const div=yy=>{g.strokeStyle='rgba(71,85,105,.9)';g.lineWidth=1;g.setLineDash([]);g.beginPath();g.moveTo(0,Math.round(yy)+.5);g.lineTo(w,Math.round(yy)+.5);g.stroke()};
-  const mark=(x,y,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.fillStyle='#0B1324';g.beginPath();g.arc(x,y,2.8,0,7);g.fill()};
+  const mark=(x,y,col)=>markAt(g,x,y,col);
   const dot=(x,y,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,3.2,0,7);g.fill()};
-  const pill=(txt,cx,cy,bg)=>{g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+14;const x=clamp(cx,tw/2+2,plotW-tw/2-2);roundRect(g,x-tw/2,cy-9,tw,18,9);g.fillStyle=bg;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,x,cy+4)};
+  const pill=(txt,cx,cy,bg)=>pillAt(g,txt,cx,cy,bg,plotW);
   const tag=(txt,y,bg)=>{g.font='bold 10.5px sans-serif';const tw=Math.min(w-plotW-4,g.measureText(txt).width+12);roundRect(g,plotW+2,y-8,tw,16,4);g.fillStyle=bg;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,plotW+2+tw/2,y+4)};
   const path=(arr,Y,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.beginPath();let st=false;for(let i=a;i<b;i++){const v=arr[i];if(v==null)continue;const x=X(i),y=Y(v);if(!st){g.moveTo(x,y);st=true}else g.lineTo(x,y)}g.stroke();g.lineWidth=1};
   const hline=(y,col,dash,lw)=>{g.strokeStyle=col;g.lineWidth=lw||1;g.setLineDash(dash||[]);g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(plotW,Math.round(y)+.5);g.stroke();g.setLineDash([]);g.lineWidth=1};
   const dots=(arrs,Y)=>{if(ci<0)return;arrs.forEach(([arr,col])=>{const v=arr[ci];if(v==null)return;g.fillStyle='#F8FAFC';g.beginPath();g.arc(X(ci),Y(v),4.2,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(X(ci),Y(v),2.6,0,7);g.fill()})};
+  const dirCol=d=>d>0?SUBC.up:d<0?SUBC.dn:'#64748B',dirTxt=d=>d>0?'상승 쪽':d<0?'하락 쪽':'중립';
+  /* 맨 오른쪽(가장 최근) 봉 표시: 신호가 먼 과거 라벨과 겹치면 반대쪽에 */
+  const lastBar=(arrY,d,mid,evX,evSide)=>{const L=n-1;if(L<a||L>=b||arrY==null)return;const x=X(L);markAt(g,x,arrY,dirCol(d));lastX=x;
+    if(evX!=null&&Math.abs(evX-x)<92)return;let sd=arrY<mid?1:-1;pill(dirTxt(d),x,arrY+sd*17,dirCol(d))};
   let y0=hm;
-  /* ── RSI ── */
+  /* ── RSI (선 1개, 30·70) ── */
   if(SUB.rsi){
     const pt=y0,pT=pt+20,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);
     g.save();g.beginPath();g.rect(0,pt+1,plotW,rsiH-1);g.clip();
@@ -1014,19 +1056,19 @@ function drawSub(g,ch,o){
     hline(Y(70),'rgba(148,163,184,.6)',[4,4]);hline(Y(50),'rgba(148,163,184,.25)',[2,4]);hline(Y(30),SUBC.up,null,1.6);
     if(n<15){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('RSI 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
     else{
-      path(S.rsig,Y,SUBC.sig,1.6);path(S.rsi,Y,SUBC.rsi,1.9);
-      const evs=[...E.rec.map(i=>[i,'rec']),...E.ob.map(i=>[i,'ob'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
+      path(S.rsi,Y,SUBC.rsi,1.9);
+      const evs=[...E.rec.map(i=>[i,'rec']),...E.ob.map(i=>[i,'ob'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;let evX=null,evSide=0;
       evs.forEach(([i,t],k)=>{const col=t==='rec'?SUBC.up:SUBC.dn,x=X(i),y=Y(S.rsi[i]);
         if(k<evs.length-1)dot(x,y,col);
-        else{mark(x,y,col);pill(t==='rec'?'RSI 30 회복':'RSI 70 이탈',x,y<mid?y+17:y-17,col);guides.push([x,t==='rec'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)'])}});
+        else{mark(x,y,col);pill(t==='rec'?'RSI 30 회복':'RSI 70 이탈',x,y<mid?y+17:y-17,col);guides.push([x,t==='rec'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)']);evX=x;evSide=y<mid?1:-1}});
+      lastBar(S.rsi[n-1]!=null?Y(S.rsi[n-1]):null,rsiDir(S,n-1),mid,evX,evSide);
       dots([[S.rsi,SUBC.rsi]],Y)}
     g.restore();
     g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#94A3B8';g.fillText('RSI 14',6,pt+14);
     const rv=S.rsi[idx];if(rv!=null){const tw=g.measureText('RSI 14').width;g.fillStyle=SUBC.rsi;g.fillText(rv.toFixed(1),6+tw+7,pt+14)}
-    {let lx=6+g.measureText('RSI 14').width+(rv!=null?g.measureText(rv.toFixed(1)).width+7:0)+16;g.fillStyle=SUBC.rsi;g.beginPath();g.arc(lx+4,pt+10.5,4,0,7);g.fill();lx+=12;g.fillText('RSI',lx,pt+14);lx+=g.measureText('RSI').width+10;g.fillStyle=SUBC.sig;g.beginPath();g.arc(lx+4,pt+10.5,4,0,7);g.fill();lx+=12;g.fillText('시그널',lx,pt+14)}
     tag('70',Y(70),'#475569');tag('30',Y(30),SUBC.up);if(rv!=null&&Math.abs(Y(rv)-Y(70))>14&&Math.abs(Y(rv)-Y(30))>14)tag(rv.toFixed(0),Y(rv),SUBC.rsi);
     y0+=rsiH}
-  /* ── MACD ── */
+  /* ── MACD (MACD선 + 시그널선 + 히스토그램) ── */
   if(SUB.macd){
     const pt=y0,pT=pt+20,pB=pt+macdH-6;div(pt);
     g.font='bold 11px sans-serif';g.textAlign='left';let hx=6;g.fillStyle='#94A3B8';const t1='MACD 12 26 9';g.fillText(t1,hx,pt+14);hx+=g.measureText(t1).width+12;
@@ -1045,33 +1087,108 @@ function drawSub(g,ch,o){
         g.fillStyle=(m0+m1)<(q0+q1)?'rgba(239,68,68,.20)':'rgba(59,130,246,.20)';g.beginPath();g.moveTo(X(i-1),Y(m0));g.lineTo(X(i),Y(m1));g.lineTo(X(i),Y(q1));g.lineTo(X(i-1),Y(q0));g.closePath();g.fill()}
       path(S.sig,Y,SUBC.sig,2.2);path(S.macd,Y,SUBC.macd,2);
       const xp=i=>{const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];const d0=m0-q0,d1=m1-q1,t=d0/(d0-d1);return {x:X(i-1)+t*(X(i)-X(i-1)),y:Y(m0+t*(m1-m0))}};
-      const mev=[...E.gc.map(i=>[i,'gc']),...E.dc.map(i=>[i,'dc'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
+      const mev=[...E.gc.map(i=>[i,'gc']),...E.dc.map(i=>[i,'dc'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;let evX=null,evSide=0;
       mev.forEach(([i,t],k)=>{const col=t==='gc'?SUBC.up:SUBC.dn,p=xp(i);
         if(k<mev.length-1)dot(p.x,p.y,col);
-        else{mark(p.x,p.y,col);pill(t==='gc'?'골든크로스':'데드크로스',p.x,p.y<mid?p.y+17:p.y-17,col);guides.push([p.x,t==='gc'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)'])}});
+        else{mark(p.x,p.y,col);pill(t==='gc'?'골든크로스':'데드크로스',p.x,p.y<mid?p.y+17:p.y-17,col);guides.push([p.x,t==='gc'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)']);evX=p.x;evSide=p.y<mid?1:-1}});
+      lastBar(S.macd[n-1]!=null&&S.sig[n-1]!=null?Y(S.macd[n-1]):null,macdDir(S,n-1),mid,evX,evSide);
       dots([[S.sig,SUBC.sig],[S.macd,SUBC.macd]],Y);
       g.restore();
       tag('0',Y(0),'#475569');const mv=S.macd[idx];if(mv!=null&&Math.abs(Y(mv)-Y(0))>14)tag(fmtM(mv),Y(mv),SUBC.macd)}
     y0+=macdH}
-  /* 같은 시점을 캔들과 이어 보여 주는 점선 (가장 최근 신호만) */
+  /* 같은 시점을 캔들과 이어 보여 주는 점선 (가장 최근 신호 + 맨 오른쪽 봉) */
+  if(lastX!=null)guides.push([lastX,'rgba(148,163,184,.4)']);
   if(guides.length){g.save();g.setLineDash([3,4]);g.lineWidth=1;guides.forEach(([x,c])=>{g.strokeStyle=c;g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,y0);g.stroke()});g.restore()}
-  return {S,E,idx,n};
+  return {S,E,idx,n,SUB};
 }
-function sigStrip(ch,info){
+function sigStrip(ch,info,isg){
   const el=ch.root.querySelector('.csg');if(!el)return;
   if(!info){el.innerHTML='';return}
-  const {S,E,idx}=info,r=S.rsi[idx],m=S.macd[idx],q=S.sig[idx];
-  if(r==null&&(m==null||q==null)){el.innerHTML='<span class="sgx">지표 계산에 필요한 봉이 아직 부족해요</span>';return}
-  const r3=idx>=3?S.rsi[idx-3]:null;
-  const rd=r==null||r3==null?0:(r-r3>1?1:r-r3<-1?-1:0),md=m==null||q==null?0:(m>q?1:m<q?-1:0);
-  const ic=d=>`<span class="sgc ${d>0?'up':d<0?'dn':''}">${d>0?'▲':d<0?'▼':'–'}</span>`;
+  const {S,E,idx,SUB}=info,list=[];
+  if(SUB.rsi){const r=S.rsi[idx];list.push({k:'RSI',d:r==null?null:rsiDir(S,idx),s:r==null?'데이터 부족':r.toFixed(0)+(r<30?' · 과매도':r>70?' · 과열':'')})}
+  if(SUB.macd){const ok=S.macd[idx]!=null&&S.sig[idx]!=null;list.push({k:'MACD',d:ok?macdDir(S,idx):null,s:ok?(S.macd[idx]>S.sig[idx]?'시그널 위':'시그널 아래'):'데이터 부족'})}
+  if(isg&&isg.on)list.push({k:'일목',d:isg.v?isg.v.d:null,s:isg.v?isg.v.t:'데이터 부족'});
+  if(!list.length){el.innerHTML='';return}
+  const ok=list.filter(x=>x.d!=null);let badge='신호 부족',bc='';
+  if(ok.length>=2){const up=ok.filter(x=>x.d>0).length,dn=ok.filter(x=>x.d<0).length;
+    if(up===ok.length){badge='같은 방향 · 상승';bc='up'}else if(dn===ok.length){badge='같은 방향 · 하락';bc='dn'}else badge=up&&dn?'엇갈림':'신호 약함'}
   const near=arr=>{for(let k=arr.length-1;k>=0;k--)if(arr[k]<=idx)return arr[k];return -1};
-  const g1=near(E.gc),d1=near(E.dc);const pick=g1>d1?['골든크로스','up',g1]:d1>g1?['데드크로스','dn',d1]:null;
-  let cx='';if(pick){const k=idx-pick[2];if(k<=20)cx=`<span class="sgx cxl ${pick[1]}">${pick[0]} ${k?k+'봉 전':'발생'}</span>`}
-  const rs=r==null?'':r<30?' 과매도':r>70?' 과열':'';
-  let badge='관망',bc='';
-  if(rd&&md){if(rd===md){badge=rd>0?'같은 방향 · 상승':'같은 방향 · 하락';bc=rd>0?'up':'dn'}else badge='엇갈림'}else if(rd||md)badge='신호 약함';
-  el.innerHTML=`<span class="sgi">${ic(rd)}RSI${r!=null?' '+r.toFixed(0):''}<span class="sgx">${rs}</span></span><span class="sgi">${ic(md)}MACD</span><span class="sgb ${bc}">${badge}</span>${cx}`;
+  const g1=near(E.gc),d1=near(E.dc);const pick=SUB.macd?(g1>d1?['골든크로스','up',g1]:d1>g1?['데드크로스','dn',d1]:null):null;
+  let cx='';if(pick){const k=idx-pick[2];if(k<=20)cx=`<span class="sgx ${pick[1]}">최근 MACD ${pick[0]} ${k?k+'봉 전':'발생'}</span>`}
+  const items=list.map(x=>`<div class="sgk"><span class="sgc ${x.d>0?'up':x.d<0?'dn':''}">${x.d==null?'?':x.d>0?'▲':x.d<0?'▼':'–'}</span>${x.k}<span class="sgd">${esc(x.s)}</span></div>`).join('');
+  el.innerHTML=`<div class="sgh"><span>${['','한','두','세'][list.length]} 신호</span><span class="sgb ${bc}">${badge}</span></div><div class="sgr">${items}</div>${cx}`;
+}
+/* ---------- 🚧 매물대 돌파 후 안착 분석 ---------- */
+function brkZones(B,from){
+  const V=B.slice(from),NB=28;let lo=Infinity,hi=-Infinity;V.forEach(b=>{if(b.l<lo)lo=b.l;if(b.h>hi)hi=b.h});
+  const bh=(hi-lo)/NB;if(!(bh>0))return [];
+  const bins=new Array(NB).fill(0);
+  V.forEach(b=>{const a=clamp(Math.floor((b.l-lo)/bh),0,NB-1),z=clamp(Math.floor((b.h-lo)/bh),0,NB-1);const per=(b.v||0)/(z-a+1);for(let k=a;k<=z;k++)bins[k]+=per});
+  const tot=bins.reduce((x,y)=>x+y,0)||1,mx=Math.max(...bins)||1,zs=[];let k=0;
+  while(k<NB){if(bins[k]>=mx*0.4){let e=k,sum=0,pk=k;while(e<NB&&bins[e]>=mx*0.4){sum+=bins[e];if(bins[e]>bins[pk])pk=e;e++}zs.push({lo:lo+k*bh,hi:lo+e*bh,share:sum/tot,poc:lo+(pk+.5)*bh});k=e}else k++}
+  return zs.sort((a,b)=>b.share-a.share).slice(0,5);
+}
+function brkAnalyze(B){
+  const n=B.length;if(n<40)return {none:'봉이 40개 이상 있어야 분석할 수 있어요.'};
+  const W=Math.min(n,120),from=n-W,zs=brkZones(B,from),c=B.map(b=>b.c),last=c[n-1];
+  const vavg=(a,b)=>{let s=0,k=0;for(let i=Math.max(0,a);i<b&&i<n;i++){s+=B[i].v||0;k++}return k?s/k:0};
+  let best=null;
+  zs.forEach(z=>{
+    for(let i=n-1;i>from+1&&i>=n-60;i--){
+      if(c[i]>z.hi&&c[i-1]<=z.hi){
+        let below=false;for(let k=Math.max(from,i-25);k<i;k++)if(c[k]<=z.hi){below=true;break}
+        if(!below)continue;
+        if(!best||i>best.bi||(i===best.bi&&z.share>best.z.share))best={z,bi:i};
+        break}}});
+  const above=zs.filter(z=>z.lo>last).sort((a,b)=>a.lo-b.lo)[0]||null,inside=zs.find(z=>last>=z.lo&&last<=z.hi)||null;
+  if(!best)return {none:true,above,inside,last,W};
+  const {z,bi}=best,hi=z.hi,d=n-1-bi,post=B.slice(bi),after=B.slice(bi+1);
+  const keepN=post.filter(b=>b.c>hi).length,keep=keepN/post.length,now=last/hi-1;
+  const pull=after.length?Math.min(...after.map(b=>b.l))/hi-1:null,closeBelow=after.filter(b=>b.c<=hi).length;
+  const base=vavg(bi-20,bi),volB=base?(B[bi].v||0)/base:null,volA=after.length&&base?vavg(bi+1,n)/base:null;
+  const retest=d>=2&&closeBelow===0&&pull!=null&&pull<=0.02;
+  const gain=Math.max(...post.map(b=>b.h))/hi-1;
+  let sc=Math.round(keep*35)+(now>=0.03?20:now>=0.01?14:now>0?7:0)+Math.round(Math.min(d,8)/8*15)+(volB==null?0:volB>=1.5?10:volB>=1.1?5:0)+(volA==null?0:volA>=0.8?10:volA>=0.5?5:0)+(retest?10:0);
+  const failed=last<=hi;if(failed)sc=Math.min(sc,30);sc=clamp(sc,0,100);
+  const lab=failed?['돌파 실패 · 되밀림','r']:d<=1?['돌파 직후 · 지켜보는 중','b']:sc>=75?['안착 완료','g']:sc>=55?['안착 중','b']:sc>=35?['아직 불안정','y']:['불안정','r'];
+  return {found:true,z,bi,d,hi,keepN,total:post.length,keep,now,pull,closeBelow,volB,volA,retest,gain,sc,lab,above,last,failed};
+}
+function brkGet(ch){
+  const B=ch.bars,n=B.length;if(!n)return null;const key=ch.tf+'|'+n+'|'+B[n-1].c+'|'+(B[0].d||B[0].t)+'|'+(B[n-1].d||B[n-1].t);
+  if(ch._bkKey===key)return ch._bk;ch._bkKey=key;ch._bk=brkAnalyze(B);ch._bk.key=key;return ch._bk;
+}
+function brkBox(ch,BK){
+  const el=ch.root.querySelector('.cbk');if(!el)return;if(!BK){el.innerHTML='';return}
+  const f=ch.A.fmt,U={D:'일',W:'주',M:'달'}[ch.tf]||'봉',sig=BK.key+'|'+f(BK.hi||0);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  const head=(lab,cl)=>`<div class="bzh"><b>🚧 매물대 돌파 안착 분석</b><span class="bzs ${cl||''}">${lab}</span></div>`;
+  if(BK.none){
+    let t=typeof BK.none==='string'?BK.none:'최근 '+BK.W+U+' 안에서 위로 뚫은 두꺼운 매물대가 아직 없어요.';
+    if(typeof BK.none!=='string'){
+      if(BK.inside)t+=` 지금 가격이 매물대(${f(BK.inside.lo)} ~ ${f(BK.inside.hi)}) 안에서 공방 중이에요. <b>${f(BK.inside.hi)} 위로 종가 마감</b>하면 돌파로 보고 안착 여부를 알려 드려요.`;
+      else if(BK.above)t+=` 바로 위 저항 매물대는 <b>${f(BK.above.lo)} ~ ${f(BK.above.hi)}</b> (현재가보다 ${pct(BK.above.lo/BK.last-1)} 위)예요. 이 구간을 뚫고 올라가면 안착 여부를 알려 드려요.`;
+      else t+=' 위쪽에 두꺼운 매물대가 없어 저항이 적은 편이에요.'}
+    el.innerHTML=head('돌파 없음')+`<div class="bzc">${t}</div>`;return}
+  const k=BK,ck=(ok,warn)=>ok?'✅':warn?'⚠️':'❌';
+  const li=[];
+  li.push([ck(k.keep>=0.999,k.keep>=0.7),`돌파 후 종가 유지: <b>${k.total}${U} 중 ${k.keepN}${U}</b>이 돌파선 위에서 마감`]);
+  li.push([ck(k.now>=0.01,k.now>0),`현재가는 돌파선(${f(k.hi)})보다 <b class="${k.now>=0?'up':'dn'}">${pct(k.now)}</b> ${k.now>=0?'위':'아래'}`]);
+  if(k.volB!=null)li.push([ck(k.volB>=1.5,k.volB>=1.1),`돌파한 날 거래량: 평소(20${U})의 <b>${k.volB.toFixed(1)}배</b> ${k.volB>=1.5?'→ 힘이 실린 돌파':k.volB>=1.1?'→ 보통 수준':'→ 힘이 약한 돌파'}`]);
+  if(k.volA!=null)li.push([ck(k.volA>=0.8,k.volA>=0.5),`돌파 뒤 거래량: 돌파 전의 <b>${k.volA.toFixed(1)}배</b> ${k.volA>=0.8?'→ 관심 유지':k.volA>=0.5?'→ 조금 줄었어요':'→ 관심이 식고 있어요'}`]);
+  if(k.d>=2){
+    if(k.closeBelow>0)li.push(['❌',`돌파선 아래로 마감한 날이 <b>${k.closeBelow}번</b> 있어요`]);
+    else if(k.retest)li.push(['✅',`돌파선 근처(저가 ${pct(k.pull)})까지 눌렸지만 종가는 지켰어요 → <b>지지 확인</b>`]);
+    else li.push(['✅',`돌파선 위에서 쭉 올라 눌림이 거의 없어요 (최고 ${pct(k.gain)})`])}
+  else li.push(['⚠️','아직 눌림(돌파선 되돌아보기)을 확인하기엔 일러요']);
+  if(k.above)li.push(['🎯',`다음 저항 매물대: <b>${f(k.above.lo)} ~ ${f(k.above.hi)}</b> (현재가보다 ${pct(k.above.lo/k.last-1)} 위)`]);
+  const sum=k.failed?`돌파선 아래로 되돌아왔어요(가짜 돌파 가능성). <b>${f(k.hi)} 위에서 종가 마감</b>하는 모습이 다시 나올 때까지 기다리는 게 안전해요.`
+    :k.d<=1?`돌파한 지 얼마 안 됐어요. 앞으로 1~3${U}은 <b>${f(k.hi)}</b>를 지키는지 지켜봐요.`
+    :k.sc>=75?`돌파선 위에서 충분히 버텼어요. <b>${f(k.hi)}</b>가 이제 버팀목(지지선)이 될 가능성이 커요. 이 가격 아래로 종가 마감하면 신호가 약해져요.`
+    :k.sc>=55?`안착해 가는 중이에요. 며칠 더 돌파선 위에서 마감하고, 눌려도 <b>${f(k.hi)}</b>를 지키면 안착 완료로 볼 수 있어요.`
+    :`돌파선 위에 있지만 아직 힘이 약하거나 시간이 짧아요. 종가가 <b>${f(k.hi)}</b> 아래로 내려가면 가짜 돌파일 수 있어요.`;
+  const col={g:'#10B981',b:'#0EA5E9',y:'#D97706',r:'#EF4444'}[k.lab[1]];
+  el.innerHTML=head(k.lab[0],k.lab[1])+`<div class="bzm">돌파한 매물대 <b>${f(k.z.lo)} ~ ${f(k.z.hi)}</b> (거래 ${Math.round(k.z.share*100)}%) · 돌파 후 <b>${k.d}${U}</b> 경과</div>`
+    +`<div class="bzbar"><i style="width:${k.sc}%;background:${col}"></i></div><div class="bzsc">안착도 <b>${k.sc}</b> / 100</div>`
+    +`<ul class="bzl">${li.map(([e,t])=>`<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul><div class="bzc">${sum}</div>`;
 }
 function vpList(ch,zs,price){
   const el=ch.root.querySelector('.cvp');if(!el)return;if(!CPREF.vp||!zs||!zs.length){if(el.innerHTML)el.innerHTML='';return}
@@ -1097,12 +1214,20 @@ function bindChart(ch){
   const pos=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,cy:e.clientY}};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);ch.ptrs.set(e.pointerId,p);
     if(ch.ptrs.size===1){ch.g0={x:p.x,y:p.y,cy:p.cy,lastCy:p.cy,start:ch.start,mode:null,axis:ch.geo&&p.x>ch.geo.plotW,yOff:ch.yOff||0,yScale:ch.yScale||1}}
-    else if(ch.ptrs.size===2){const [a,b]=[...ch.ptrs.values()];const adx=Math.abs(a.x-b.x),ady=Math.abs(a.y-b.y);const my=(a.y+b.y)/2,yr=ch.yr;const f=yr?clamp((my-yr.top)/(yr.priceB-yr.top),0,1):0.5;const pm=yr?yr.hi-f*(yr.hi-yr.lo):0;ch.g0={pinch:true,vert:ady>adx*1.4,dy:Math.max(ady,20),yScale:ch.yScale||1,f,pm,d:Math.hypot(a.x-b.x,a.y-b.y)||1,count:ch.count,mid:(a.x+b.x)/2,start:ch.start}}
+    else if(ch.ptrs.size===2){const [a,b]=[...ch.ptrs.values()];const adx=Math.abs(a.x-b.x),ady=Math.abs(a.y-b.y);const my=(a.y+b.y)/2,yr=ch.yr;const f=yr?clamp((my-yr.top)/(yr.priceB-yr.top),0,1):0.5;const pm=yr?yr.hi-f*(yr.hi-yr.lo):0;ch.g0={pinch:true,dx:adx,dy:ady,my,yOff:ch.yOff||0,rng:yr?(yr.hi-yr.lo):1,yScale:ch.yScale||1,f,pm,d:Math.hypot(a.x-b.x,a.y-b.y)||1,count:ch.count,mid:(a.x+b.x)/2,start:ch.start}}
     e.preventDefault()});
   cv.addEventListener('pointermove',e=>{if(!ch.ptrs.has(e.pointerId))return;const p=pos(e);ch.ptrs.set(e.pointerId,p);const G=ch.g0;if(!G||!ch.geo)return;e.preventDefault();
-    if(G.pinch&&G.vert&&ch.ptrs.size>=2){const [a,b]=[...ch.ptrs.values()];const ady=Math.max(Math.abs(a.y-b.y),20);ch.yManual=true;ch.yScale=clamp(G.yScale*G.dy/ady,0.3,4);if(ch.yAuto&&G.pm){const hf=ch.yAuto.half*ch.yScale;ch.yOff=G.pm-hf*(1-2*G.f)-ch.yAuto.mid}drawChart(ch);return}
-    if(G.pinch&&ch.ptrs.size>=2){const [a,b]=[...ch.ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;const n=ch.bars.length;const nc=clamp(Math.round(G.count*G.d/d),Math.min(12,n),n+Math.round(n*0.3));
-      const frac=clamp(G.mid/ch.geo.plotW,0,1);const center=G.start+frac*G.count;const mid=(a.x+b.x)/2;const shift=(mid-G.mid)/(ch.geo.plotW/nc);ch.count=nc;ch.start=Math.round(center-frac*nc-shift);drawChart(ch);return}
+    if(G.pinch&&ch.ptrs.size>=2){const [a,b]=[...ch.ptrs.values()];const adx=Math.abs(a.x-b.x),ady=Math.abs(a.y-b.y),n=ch.bars.length;
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,hasX=G.dx>=30,hasY=G.dy>=30,both=!hasX&&!hasY;
+      /* 가로(기간) 확대: 가로로 벌린 정도. 세로로만 벌렸다면 가로는 건드리지 않음 */
+      const rx=hasX?G.dx/Math.max(adx,12):both?G.d/(Math.hypot(a.x-b.x,a.y-b.y)||1):1;
+      const nc=clamp(Math.round(G.count*rx),Math.min(8,n),n+Math.round(n*0.3));
+      const frac=clamp(G.mid/ch.geo.plotW,0,1),center=G.start+frac*G.count,shift=(mx-G.mid)/(ch.geo.plotW/nc);
+      ch.count=nc;ch.start=Math.round(center-frac*nc-shift);
+      /* 세로(가격) 확대 + 두 손가락 위아래 이동 */
+      if(hasY||Math.abs(my-G.my)>6){ch.yManual=true;ch.yScale=clamp(hasY?G.yScale*G.dy/Math.max(ady,12):G.yScale,0.2,6);
+        if(ch.yAuto&&G.pm){const hf=ch.yAuto.half*ch.yScale;ch.yOff=G.pm-hf*(1-2*G.f)-ch.yAuto.mid+(my-G.my)/Math.max(1,ch.yr.priceB-ch.yr.top)*2*hf}}
+      drawChart(ch);return}
     if(G.pinch)return;
     const dx=p.x-G.x,dy=p.y-G.y;
     if(!G.mode&&Math.hypot(dx,dy)>7){G.mode=(Math.abs(dy)>Math.abs(dx)*1.3&&!ch.yManual&&!ch.root.classList.contains('cfull')?'scroll':'pan')}
