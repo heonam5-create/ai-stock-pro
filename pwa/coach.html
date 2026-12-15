@@ -846,7 +846,7 @@ function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="csg"></div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
   <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div>
-  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). 두 지표가 같은 방향이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
+  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 RSI·MACD의 평균선이라 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). 두 지표가 같은 방향이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
 function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
@@ -974,7 +974,8 @@ function calcSub(B){
   const c=B.map(b=>b.c),e12=EMA(c,12),e26=EMA(c,26);
   const macd=c.map((_,i)=>i>=25&&e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
   const sg=EMA(macd,9);
-  return {rsi:RSI(c,14),macd,sig:sg.map((x,i)=>i>=33?x:null),hist:macd.map((x,i)=>i>=33&&x!=null&&sg[i]!=null?x-sg[i]:null)};
+  const rsi=RSI(c,14),rsig=rsi.map((_,i)=>{if(i<22)return null;let t=0;for(let k=i-8;k<=i;k++){if(rsi[k]==null)return null;t+=rsi[k]}return t/9});
+  return {rsi,rsig,macd,sig:sg.map((x,i)=>i>=25?x:null),hist:macd.map((x,i)=>i>=33&&x!=null&&sg[i]!=null?x-sg[i]:null)};
 }
 function subEvents(S,n){
   const rec=[],ob=[],gc=[],dc=[];
@@ -982,7 +983,7 @@ function subEvents(S,n){
     const r0=S.rsi[i-1],r1=S.rsi[i];
     if(r0!=null&&r1!=null){if(r0<30&&r1>=30)rec.push(i);if(r0>=70&&r1<70)ob.push(i)}
     const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];
-    if(m0!=null&&m1!=null&&q0!=null&&q1!=null){if(m0<=q0&&m1>q1)gc.push(i);if(m0>=q0&&m1<q1)dc.push(i)}
+    if(i>=34&&m0!=null&&m1!=null&&q0!=null&&q1!=null){if(m0<=q0&&m1>q1)gc.push(i);if(m0>=q0&&m1<q1)dc.push(i)}
   }
   return {rec,ob,gc,dc};
 }
@@ -1013,7 +1014,7 @@ function drawSub(g,ch,o){
     hline(Y(70),'rgba(148,163,184,.6)',[4,4]);hline(Y(50),'rgba(148,163,184,.25)',[2,4]);hline(Y(30),SUBC.up,null,1.6);
     if(n<15){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('RSI 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
     else{
-      path(S.rsi,Y,SUBC.rsi,1.9);
+      path(S.rsig,Y,SUBC.sig,1.6);path(S.rsi,Y,SUBC.rsi,1.9);
       const evs=[...E.rec.map(i=>[i,'rec']),...E.ob.map(i=>[i,'ob'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
       evs.forEach(([i,t],k)=>{const col=t==='rec'?SUBC.up:SUBC.dn,x=X(i),y=Y(S.rsi[i]);
         if(k<evs.length-1)dot(x,y,col);
@@ -1022,6 +1023,7 @@ function drawSub(g,ch,o){
     g.restore();
     g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#94A3B8';g.fillText('RSI 14',6,pt+14);
     const rv=S.rsi[idx];if(rv!=null){const tw=g.measureText('RSI 14').width;g.fillStyle=SUBC.rsi;g.fillText(rv.toFixed(1),6+tw+7,pt+14)}
+    {let lx=6+g.measureText('RSI 14').width+(rv!=null?g.measureText(rv.toFixed(1)).width+7:0)+16;g.fillStyle=SUBC.rsi;g.beginPath();g.arc(lx+4,pt+10.5,4,0,7);g.fill();lx+=12;g.fillText('RSI',lx,pt+14);lx+=g.measureText('RSI').width+10;g.fillStyle=SUBC.sig;g.beginPath();g.arc(lx+4,pt+10.5,4,0,7);g.fill();lx+=12;g.fillText('시그널',lx,pt+14)}
     tag('70',Y(70),'#475569');tag('30',Y(30),SUBC.up);if(rv!=null&&Math.abs(Y(rv)-Y(70))>14&&Math.abs(Y(rv)-Y(30))>14)tag(rv.toFixed(0),Y(rv),SUBC.rsi);
     y0+=rsiH}
   /* ── MACD ── */
@@ -1041,7 +1043,7 @@ function drawSub(g,ch,o){
         const y1=Y(hv),y2=Y(0);g.fillRect(X(i)-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)))}
       for(let i=Math.max(a,1);i<b;i++){const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];if(m0==null||m1==null||q0==null||q1==null)continue;
         g.fillStyle=(m0+m1)<(q0+q1)?'rgba(239,68,68,.20)':'rgba(59,130,246,.20)';g.beginPath();g.moveTo(X(i-1),Y(m0));g.lineTo(X(i),Y(m1));g.lineTo(X(i),Y(q1));g.lineTo(X(i-1),Y(q0));g.closePath();g.fill()}
-      path(S.sig,Y,SUBC.sig,1.6);path(S.macd,Y,SUBC.macd,1.9);
+      path(S.sig,Y,SUBC.sig,2.2);path(S.macd,Y,SUBC.macd,2);
       const xp=i=>{const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];const d0=m0-q0,d1=m1-q1,t=d0/(d0-d1);return {x:X(i-1)+t*(X(i)-X(i-1)),y:Y(m0+t*(m1-m0))}};
       const mev=[...E.gc.map(i=>[i,'gc']),...E.dc.map(i=>[i,'dc'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
       mev.forEach(([i,t],k)=>{const col=t==='gc'?SUBC.up:SUBC.dn,p=xp(i);
