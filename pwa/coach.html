@@ -132,6 +132,17 @@ details>summary::-webkit-details-marker{display:none}
 .cfs{min-height:34px;min-width:40px;padding:0;font-size:16px;border-radius:8px}
 .ctg{display:flex;gap:3px;margin-top:4px}.ctg button{color:#64748B}.ctg button i{opacity:.35}.ctg button.on{color:#F1F5F9;border-color:#475569;background:#273449}.ctg button.on i{opacity:1}
 .cinfo{font-size:11.5px;line-height:1.45;margin:6px 2px 2px;min-height:34px;font-variant-numeric:tabular-nums}
+.ctg{flex-wrap:wrap}.ctg button{flex:1 1 22%}
+.csg{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:6px 0 2px;padding:7px 10px;background:#0F1B30;border:1px solid #243247;border-radius:12px;font-size:12.5px;font-weight:700}
+.csg:empty{display:none}
+.sgi{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sgt{color:var(--mut);font-weight:700}
+.sgc{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:#fff;background:#475569}
+.sgc.up{background:#10B981}.sgc.dn{background:#EF4444}
+.cxl{flex-basis:100%}
+.sgx{font-size:11.5px;font-weight:700;color:var(--mut)}.sgx.up{color:#34D399}.sgx.dn{color:#F87171}
+.sgb{margin-left:auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:8px;background:#475569;color:#fff;white-space:nowrap}.sgb.up{background:#10B981}.sgb.dn{background:#EF4444}
+.chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cscroll{position:absolute;top:0;right:0;bottom:0;width:74px;touch-action:pan-y;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}.cscroll span{font-size:13px;color:#475569;opacity:.8}
 .cvp{margin-top:6px}.cvp:empty{display:none}.vh{font-size:12.5px;font-weight:800;margin:2px 2px 4px}.vh .mut{font-weight:500;font-size:11px}
@@ -827,13 +838,15 @@ function drawSpark(A,sel){
   const lc=P[P.length-1].c,ly=y(lc);g.fillStyle='#E2E8F0';g.fillRect(w-padR,ly-7,padR,14);g.fillStyle='#0F172A';g.font='bold 10px sans-serif';g.textAlign='left';g.fillText(A.fmt(lc),w-padR+2,ly+3);
 }
 /* ---------- 프로 차트 (핀치 확대·이동, 분/일/주/월, 매물대·파동·피보·이평·매매선) ---------- */
-const CPREF=Object.assign({wave:true,vp:true,fib:false,ma:true,plan:true},store.get('mulin_chart_pref')||{});
+const CPREF=Object.assign({wave:true,vp:true,fib:false,ma:true,plan:true,rsi:true,macd:true},store.get('mulin_chart_pref')||{});
 const CHARTS={};const IDC={};
 function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="ctb"><div class="tfs">${[['5m','5분'],['15m','15분'],['60m','60분'],['D','일'],['W','주'],['M','월']].map(([k,l])=>`<button type="button" data-tf="${k}">${l}</button>`).join('')}</div><button type="button" class="cfs" data-cfs="1" aria-label="전체 화면">⤢</button></div>
-  <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
+  <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399'],['rsi','RSI','#A78BFA'],['macd','MACD','#3B82F6']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
+  <div class="csg"></div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
-  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div><div class="cvp"></div></div>`}
+  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 손가락 벌리기: 좌우=기간, 위아래=가격 확대 · 끌어서 이동 · 오른쪽 가격 띠는 화면 스크롤 · 두 번 누르면 처음</span></div>
+  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). 두 지표가 같은 방향이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
 function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
@@ -868,14 +881,18 @@ function spread(tags,top,bot,gap){tags.sort((a,b)=>a.y-b.y);for(let i=0;i<tags.l
   for(let i=tags.length-1;i>=0;i--){const lim=i===tags.length-1?bot-gap/2:tags[i+1].y-gap;if(tags[i].y>lim)tags[i].y=lim}return tags}
 function drawChart(ch){
   const cv=ch.root.querySelector('canvas');if(!cv)return;const full=ch.root.classList.contains('cfull');
-  const w=Math.max(260,ch.root.querySelector('.cwrap').clientWidth);const h=full?Math.max(260,window.innerHeight-ch.root.querySelector('.cwrap').getBoundingClientRect().top-40):Math.round(clamp(w*0.98,320,460));
+  const w=Math.max(260,ch.root.querySelector('.cwrap').clientWidth);
+  /* RSI·MACD 보조 패널 높이 (켜져 있을 때만 캔버스를 아래로 늘림) */
+  const SUB={rsi:!!CPREF.rsi,macd:!!CPREF.macd};const Hfull=full?window.innerHeight-ch.root.querySelector('.cwrap').getBoundingClientRect().top-40:0;
+  const rsiH=SUB.rsi?(full?clamp(Math.round(Hfull*0.16),56,100):96):0,macdH=SUB.macd?(full?clamp(Math.round(Hfull*0.19),64,120):112):0,subH=rsiH+macdH,dateH=subH?18:0;
+  const hm=full?Math.max(subH?150:260,Math.round(Hfull-subH-dateH)):Math.round(clamp(w*0.98,320,460));const h=hm+subH+dateH;
   const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
   const A=ch.A,B=ch.bars,n=B.length,intr=/m$/.test(ch.tf),fmt=A.fmt;
   if(!n){infoRow(ch,null);return}
   ch.count=clamp(ch.count,Math.min(n,12),n+Math.round(n*0.3));ch.start=clamp(ch.start,-Math.round(ch.count*0.3),n-Math.max(3,Math.round(ch.count*0.3)));
   const s0=ch.start,s1=s0+ch.count,V=B.slice(Math.max(0,s0),Math.min(n,s1));if(!V.length){ch.start=n-ch.count;return drawChart(ch)}
-  const padR=74,padB=20,top=10,plotW=w-padR,volH=Math.round((h-padB-top)*0.17),priceB=h-padB-volH-10;
-  const bgG=g.createLinearGradient(0,0,0,h);bgG.addColorStop(0,'#0E1A2E');bgG.addColorStop(1,'#08101D');g.fillStyle=bgG;g.fillRect(0,0,w,h);g.fillStyle='rgba(15,23,42,.6)';g.fillRect(plotW,0,padR,h);g.strokeStyle='rgba(51,65,85,.7)';g.beginPath();g.moveTo(plotW+.5,0);g.lineTo(plotW+.5,h-padB);g.stroke();
+  const padR=74,padB=subH?4:20,axB=subH?dateH:padB,top=10,plotW=w-padR,volH=Math.round((hm-padB-top)*0.17),priceB=hm-padB-volH-10;
+  const bgG=g.createLinearGradient(0,0,0,h);bgG.addColorStop(0,'#0E1A2E');bgG.addColorStop(1,'#08101D');g.fillStyle=bgG;g.fillRect(0,0,w,h);g.fillStyle='rgba(15,23,42,.6)';g.fillRect(plotW,0,padR,h);g.strokeStyle='rgba(51,65,85,.7)';g.beginPath();g.moveTo(plotW+.5,0);g.lineTo(plotW+.5,h-axB);g.stroke();
   let lo=Math.min(...V.map(b=>b.l)),hi=Math.max(...V.map(b=>b.h));const r0=hi-lo||hi*0.02;
   // 표시할 수평선 (매매선·본전·피보)
   const lines=[];
@@ -920,7 +937,7 @@ function drawChart(ch){
   for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],up=b.c>=b.o,col=up?'#22D3A0':'#FF6B6B';const x=X(i);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x)+.5,Y(b.h));g.lineTo(Math.round(x)+.5,Y(b.l));g.stroke();const y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
   g.restore();
   // 거래량
-  const vmax=Math.max(...V.map(b=>b.v||0))||1;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],hh=(b.v||0)/vmax*volH;g.fillStyle=b.c>=b.o?'rgba(34,211,160,.45)':'rgba(255,107,107,.45)';g.fillRect(X(i)-bw/2,h-padB-hh,bw,hh)}g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='left';g.fillText('거래량',plotW+6,h-padB-volH+10);
+  const vmax=Math.max(...V.map(b=>b.v||0))||1;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],hh=(b.v||0)/vmax*volH;g.fillStyle=b.c>=b.o?'rgba(34,211,160,.45)':'rgba(255,107,107,.45)';g.fillRect(X(i)-bw/2,hm-padB-hh,bw,hh)}g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='left';g.fillText('거래량',plotW+6,hm-padB-volH+10);
   g.save();g.beginPath();g.rect(0,0,plotW,priceB+16);g.clip();
   // 수평선
   lines.forEach(l=>{if(!isNum(l.v))return;const y=Y(l.v);if(y<top||y>priceB){tags.push({y:y<top?top:priceB,t:`${l.t} ${fmt(l.v)} ${y<top?'↑':'↓'}`,c:l.c,soft:true,edge:true});return}
@@ -940,14 +957,119 @@ function drawChart(ch){
     const fill=t.bg||(t.soft?'rgba(30,41,59,.95)':t.c);g.fillStyle=fill;roundRect(g,x,t.y-8,wd,16,4);g.fill();
     if(t.soft&&!t.bg){g.strokeStyle=t.c;g.globalAlpha=.8;roundRect(g,x+.5,t.y-7.5,wd-1,15,4);g.stroke();g.globalAlpha=1}
     g.fillStyle=t.bg?'#0F172A':(t.soft?t.c:'#0F172A');g.fillText(t.t,x+5,t.y+4)});
+  // RSI·MACD 보조 패널
+  const sigInfo=drawSub(g,ch,{B,n,s0,s1,X,cw,plotW,w,hm,top,rsiH,macdH,dateH,SUB});
   // 날짜축
   g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='center';const step=Math.max(1,Math.ceil(70/cw));let lastDay='';
   for(let i=Math.max(0,s0);i<Math.min(n,s1);i+=step){const b=B[i];let lab;if(intr){const d=new Date(b.t*1000);const day=`${d.getUTCMonth()+1}/${d.getUTCDate()}`;lab=day!==lastDay?day:`${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;lastDay=day}else lab=ch.tf==='M'?b.d.slice(2,7).replace('-','/'):b.d.slice(5).replace('-','/');
     const x=X(i);if(x<18||x>plotW-18)continue;g.fillText(lab,x,h-5)}
   // 십자선
-  if(ch.cross>=Math.max(0,s0)&&ch.cross<Math.min(n,s1)){const x=X(ch.cross),yc=Y(B[ch.cross].c);g.strokeStyle='rgba(226,232,240,.55)';g.setLineDash([3,3]);g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,h-padB);g.moveTo(0,Math.round(yc)+.5);g.lineTo(plotW,Math.round(yc)+.5);g.stroke();g.setLineDash([]);g.fillStyle='#F8FAFC';g.beginPath();g.arc(x,yc,3.5,0,7);g.fill()}
-  vpList(ch,vpZones,lc);
+  if(ch.cross>=Math.max(0,s0)&&ch.cross<Math.min(n,s1)){const x=X(ch.cross),yc=Y(B[ch.cross].c);g.strokeStyle='rgba(226,232,240,.55)';g.setLineDash([3,3]);g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,h-axB);g.moveTo(0,Math.round(yc)+.5);g.lineTo(plotW,Math.round(yc)+.5);g.stroke();g.setLineDash([]);g.fillStyle='#F8FAFC';g.beginPath();g.arc(x,yc,3.5,0,7);g.fill()}
+  vpList(ch,vpZones,lc);sigStrip(ch,sigInfo);
   ch.geo={X,cw,s0,plotW};const ov=ch.root.querySelector('.cscroll');if(ov){ov.style.width=(w-plotW)+'px'}infoRow(ch,B[ch.cross>=0&&ch.cross<n?ch.cross:n-1],ch.cross>0?B[ch.cross-1]:B[n-2]);
+}
+/* ---------- RSI·MACD 보조 차트 (RSI 30 회복·골든크로스 마커 + 신호 요약) ---------- */
+const SUBC={rsi:'#A78BFA',macd:'#3B82F6',sig:'#F97316',up:'#10B981',dn:'#EF4444'};
+function calcSub(B){
+  const c=B.map(b=>b.c),e12=EMA(c,12),e26=EMA(c,26);
+  const macd=c.map((_,i)=>i>=25&&e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
+  const sg=EMA(macd,9);
+  return {rsi:RSI(c,14),macd,sig:sg.map((x,i)=>i>=33?x:null),hist:macd.map((x,i)=>i>=33&&x!=null&&sg[i]!=null?x-sg[i]:null)};
+}
+function subEvents(S,n){
+  const rec=[],ob=[],gc=[],dc=[];
+  for(let i=1;i<n;i++){
+    const r0=S.rsi[i-1],r1=S.rsi[i];
+    if(r0!=null&&r1!=null){if(r0<30&&r1>=30)rec.push(i);if(r0>=70&&r1<70)ob.push(i)}
+    const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];
+    if(m0!=null&&m1!=null&&q0!=null&&q1!=null){if(m0<=q0&&m1>q1)gc.push(i);if(m0>=q0&&m1<q1)dc.push(i)}
+  }
+  return {rec,ob,gc,dc};
+}
+function fmtM(v){const A=Math.abs(v);return (v<0?'-':'')+(A>=100?Math.round(A).toLocaleString('en-US'):A>=10?A.toFixed(1):A>=1?A.toFixed(2):A>=0.01?A.toFixed(3):A.toFixed(4))}
+function drawSub(g,ch,o){
+  const {B,n,s0,s1,X,cw,plotW,w,hm,top,rsiH,macdH,SUB}=o;
+  const help=ch.root.querySelector('.chelp');if(help)help.style.display=(SUB.rsi||SUB.macd)?'':'none';
+  if(!SUB.rsi&&!SUB.macd)return null;
+  const S=calcSub(B),E=subEvents(S,n),a=Math.max(0,s0),b=Math.min(n,s1);
+  const ci=ch.cross>=a&&ch.cross<b?ch.cross:-1,idx=ci>=0?ci:n-1;
+  const bw=Math.max(1,Math.min(12,cw*0.62));
+  const guides=[];
+  const div=yy=>{g.strokeStyle='rgba(71,85,105,.9)';g.lineWidth=1;g.setLineDash([]);g.beginPath();g.moveTo(0,Math.round(yy)+.5);g.lineTo(w,Math.round(yy)+.5);g.stroke()};
+  const mark=(x,y,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.fillStyle='#0B1324';g.beginPath();g.arc(x,y,2.8,0,7);g.fill()};
+  const dot=(x,y,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,3.2,0,7);g.fill()};
+  const pill=(txt,cx,cy,bg)=>{g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+14;const x=clamp(cx,tw/2+2,plotW-tw/2-2);roundRect(g,x-tw/2,cy-9,tw,18,9);g.fillStyle=bg;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,x,cy+4)};
+  const tag=(txt,y,bg)=>{g.font='bold 10.5px sans-serif';const tw=Math.min(w-plotW-4,g.measureText(txt).width+12);roundRect(g,plotW+2,y-8,tw,16,4);g.fillStyle=bg;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,plotW+2+tw/2,y+4)};
+  const path=(arr,Y,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.beginPath();let st=false;for(let i=a;i<b;i++){const v=arr[i];if(v==null)continue;const x=X(i),y=Y(v);if(!st){g.moveTo(x,y);st=true}else g.lineTo(x,y)}g.stroke();g.lineWidth=1};
+  const hline=(y,col,dash,lw)=>{g.strokeStyle=col;g.lineWidth=lw||1;g.setLineDash(dash||[]);g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(plotW,Math.round(y)+.5);g.stroke();g.setLineDash([]);g.lineWidth=1};
+  const dots=(arrs,Y)=>{if(ci<0)return;arrs.forEach(([arr,col])=>{const v=arr[ci];if(v==null)return;g.fillStyle='#F8FAFC';g.beginPath();g.arc(X(ci),Y(v),4.2,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(X(ci),Y(v),2.6,0,7);g.fill()})};
+  let y0=hm;
+  /* ── RSI ── */
+  if(SUB.rsi){
+    const pt=y0,pT=pt+20,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);
+    g.save();g.beginPath();g.rect(0,pt+1,plotW,rsiH-1);g.clip();
+    g.fillStyle='rgba(239,68,68,.07)';g.fillRect(0,Y(90),plotW,Y(70)-Y(90));
+    g.fillStyle='rgba(16,185,129,.10)';g.fillRect(0,Y(30),plotW,Y(10)-Y(30));
+    hline(Y(70),'rgba(148,163,184,.6)',[4,4]);hline(Y(50),'rgba(148,163,184,.25)',[2,4]);hline(Y(30),SUBC.up,null,1.6);
+    if(n<15){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('RSI 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
+    else{
+      path(S.rsi,Y,SUBC.rsi,1.9);
+      const evs=[...E.rec.map(i=>[i,'rec']),...E.ob.map(i=>[i,'ob'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
+      evs.forEach(([i,t],k)=>{const col=t==='rec'?SUBC.up:SUBC.dn,x=X(i),y=Y(S.rsi[i]);
+        if(k<evs.length-1)dot(x,y,col);
+        else{mark(x,y,col);pill(t==='rec'?'RSI 30 회복':'RSI 70 이탈',x,y<mid?y+17:y-17,col);guides.push([x,t==='rec'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)'])}});
+      dots([[S.rsi,SUBC.rsi]],Y)}
+    g.restore();
+    g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#94A3B8';g.fillText('RSI 14',6,pt+14);
+    const rv=S.rsi[idx];if(rv!=null){const tw=g.measureText('RSI 14').width;g.fillStyle=SUBC.rsi;g.fillText(rv.toFixed(1),6+tw+7,pt+14)}
+    tag('70',Y(70),'#475569');tag('30',Y(30),SUBC.up);if(rv!=null&&Math.abs(Y(rv)-Y(70))>14&&Math.abs(Y(rv)-Y(30))>14)tag(rv.toFixed(0),Y(rv),SUBC.rsi);
+    y0+=rsiH}
+  /* ── MACD ── */
+  if(SUB.macd){
+    const pt=y0,pT=pt+20,pB=pt+macdH-6;div(pt);
+    g.font='bold 11px sans-serif';g.textAlign='left';let hx=6;g.fillStyle='#94A3B8';const t1='MACD 12 26 9';g.fillText(t1,hx,pt+14);hx+=g.measureText(t1).width+12;
+    g.fillStyle=SUBC.macd;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('MACD',hx,pt+14);hx+=g.measureText('MACD').width+10;
+    g.fillStyle=SUBC.sig;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('시그널',hx,pt+14);
+    if(n<34){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('MACD 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
+    else{
+      let mn=0,mx=0;for(let i=a;i<b;i++)[S.macd[i],S.sig[i],S.hist[i]].forEach(v=>{if(v!=null){if(v<mn)mn=v;if(v>mx)mx=v}});
+      if(mx===mn){mx=1;mn=-1}const pd=(mx-mn)*0.08;mx+=pd;mn-=pd;const Y=v=>pT+(mx-v)/(mx-mn)*(pB-pT);
+      g.save();g.beginPath();g.rect(0,pt+1,plotW,macdH-1);g.clip();
+      hline(Y(0),'rgba(148,163,184,.55)');
+      for(let i=a;i<b;i++){const hv=S.hist[i];if(hv==null)continue;const hp=i>0?S.hist[i-1]:null;const grow=hp==null||Math.abs(hv)>=Math.abs(hp);
+        g.fillStyle=hv>=0?(grow?'rgba(16,185,129,.55)':'rgba(16,185,129,.26)'):(grow?'rgba(239,68,68,.55)':'rgba(239,68,68,.26)');
+        const y1=Y(hv),y2=Y(0);g.fillRect(X(i)-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)))}
+      for(let i=Math.max(a,1);i<b;i++){const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];if(m0==null||m1==null||q0==null||q1==null)continue;
+        g.fillStyle=(m0+m1)<(q0+q1)?'rgba(239,68,68,.20)':'rgba(59,130,246,.20)';g.beginPath();g.moveTo(X(i-1),Y(m0));g.lineTo(X(i),Y(m1));g.lineTo(X(i),Y(q1));g.lineTo(X(i-1),Y(q0));g.closePath();g.fill()}
+      path(S.sig,Y,SUBC.sig,1.6);path(S.macd,Y,SUBC.macd,1.9);
+      const xp=i=>{const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];const d0=m0-q0,d1=m1-q1,t=d0/(d0-d1);return {x:X(i-1)+t*(X(i)-X(i-1)),y:Y(m0+t*(m1-m0))}};
+      const mev=[...E.gc.map(i=>[i,'gc']),...E.dc.map(i=>[i,'dc'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;
+      mev.forEach(([i,t],k)=>{const col=t==='gc'?SUBC.up:SUBC.dn,p=xp(i);
+        if(k<mev.length-1)dot(p.x,p.y,col);
+        else{mark(p.x,p.y,col);pill(t==='gc'?'골든크로스':'데드크로스',p.x,p.y<mid?p.y+17:p.y-17,col);guides.push([p.x,t==='gc'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)'])}});
+      dots([[S.sig,SUBC.sig],[S.macd,SUBC.macd]],Y);
+      g.restore();
+      tag('0',Y(0),'#475569');const mv=S.macd[idx];if(mv!=null&&Math.abs(Y(mv)-Y(0))>14)tag(fmtM(mv),Y(mv),SUBC.macd)}
+    y0+=macdH}
+  /* 같은 시점을 캔들과 이어 보여 주는 점선 (가장 최근 신호만) */
+  if(guides.length){g.save();g.setLineDash([3,4]);g.lineWidth=1;guides.forEach(([x,c])=>{g.strokeStyle=c;g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,y0);g.stroke()});g.restore()}
+  return {S,E,idx,n};
+}
+function sigStrip(ch,info){
+  const el=ch.root.querySelector('.csg');if(!el)return;
+  if(!info){el.innerHTML='';return}
+  const {S,E,idx}=info,r=S.rsi[idx],m=S.macd[idx],q=S.sig[idx];
+  if(r==null&&(m==null||q==null)){el.innerHTML='<span class="sgx">지표 계산에 필요한 봉이 아직 부족해요</span>';return}
+  const r3=idx>=3?S.rsi[idx-3]:null;
+  const rd=r==null||r3==null?0:(r-r3>1?1:r-r3<-1?-1:0),md=m==null||q==null?0:(m>q?1:m<q?-1:0);
+  const ic=d=>`<span class="sgc ${d>0?'up':d<0?'dn':''}">${d>0?'▲':d<0?'▼':'–'}</span>`;
+  const near=arr=>{for(let k=arr.length-1;k>=0;k--)if(arr[k]<=idx)return arr[k];return -1};
+  const g1=near(E.gc),d1=near(E.dc);const pick=g1>d1?['골든크로스','up',g1]:d1>g1?['데드크로스','dn',d1]:null;
+  let cx='';if(pick){const k=idx-pick[2];if(k<=20)cx=`<span class="sgx cxl ${pick[1]}">${pick[0]} ${k?k+'봉 전':'발생'}</span>`}
+  const rs=r==null?'':r<30?' 과매도':r>70?' 과열':'';
+  let badge='관망',bc='';
+  if(rd&&md){if(rd===md){badge=rd>0?'같은 방향 · 상승':'같은 방향 · 하락';bc=rd>0?'up':'dn'}else badge='엇갈림'}else if(rd||md)badge='신호 약함';
+  el.innerHTML=`<span class="sgi">${ic(rd)}RSI${r!=null?' '+r.toFixed(0):''}<span class="sgx">${rs}</span></span><span class="sgi">${ic(md)}MACD</span><span class="sgb ${bc}">${badge}</span>${cx}`;
 }
 function vpList(ch,zs,price){
   const el=ch.root.querySelector('.cvp');if(!el)return;if(!CPREF.vp||!zs||!zs.length){if(el.innerHTML)el.innerHTML='';return}
