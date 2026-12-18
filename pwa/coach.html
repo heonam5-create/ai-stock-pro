@@ -200,6 +200,10 @@ details>summary::-webkit-details-marker{display:none}
 .fckr{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #EDF1F6;font-size:13px}.fckr span{font-weight:700;color:#0F172A}.fckr small{display:block;font-weight:500;font-size:10.5px;color:#64748B}.fckr b{color:#0F172A}.fckr i{font-style:normal;font-weight:800;text-align:right}.fckr i.up{color:#059669}.fckr i.dn{color:#DC2626}
 .fcdt{margin-top:12px;border-top:1px solid #E2E8F0;padding-top:8px}.fcdt summary{font-weight:800;font-size:13px;color:#334155;cursor:pointer}
 .fcdt .fcw{border-top-color:#E2E8F0}.fcdt .fcb0{background:#E2E8F0!important}.fcdt .fcni{border-top-color:#E2E8F0}
+.fcpick{margin-top:12px;padding:10px;border:1.5px solid #A855F7;border-radius:12px;background:#FAF5FF}.fcpick .fcnh{margin:0 0 6px}
+.fcsel{width:100%;padding:10px;border:1px solid #C084FC;border-radius:10px;background:#fff;color:#0F172A;font-size:15px;font-weight:700}
+.fcpvh{font-weight:800;font-size:13.5px;margin:10px 0 2px;color:#0F172A}.fcpvr{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #E9D5FF;font-size:13.5px;color:#0F172A}.fcpvr span{font-weight:700;border-left:4px solid var(--c);padding-left:7px}.fcpvr small{color:#64748B;font-weight:600}.fcpvr b{font-size:15px}.fcpvr i{font-style:normal;font-weight:800;text-align:right}.fcpvr i.up{color:#059669}.fcpvr i.dn{color:#DC2626}
+.fct{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;color:#0F172A}.fct th{font-size:11.5px;padding:4px 2px;border-bottom:2px solid #E2E8F0}.fct td{padding:6px 2px;border-bottom:1px solid #EDF1F6;text-align:center;font-weight:700}.fct td:first-child{color:#7E22CE}.fct small{display:block;font-size:10.5px;font-weight:800}.fct small.up{color:#059669}.fct small.dn{color:#DC2626}
 .fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1269,6 +1273,9 @@ function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,c
   const news=nw&&nw.items&&nw.items.length?`<div class="fcn"><div class="fcnh">📰 반영한 최근 뉴스 <span class="mut">(제목 키워드로 자동 분류)</span></div>${nw.items.slice(0,4).map(x=>`<div class="fcni"><span class="bkt ${x.sg>0?'up':x.sg<0?'dn':'warn'}">${x.sg>0?'호재':x.sg<0?'악재':'중립'}</span>${esc(x.title)}</div>`).join('')}</div>`:'';
   const rel=sig.rel>=0.85?'꽤 맞았던 편':sig.rel>=0.55?'보통':'약한 편';
   const pc=x=>{const v=Math.round(x*100);return x>0&&v===0?'<1':v};
+  const months=[];for(let m=1;m*21<=H+10;m++){const t=Math.min(H,m*21);const d=fcDate(st.P,t);months.push({t,lab:`${d.getFullYear()}년 ${d.getMonth()+1}월 (${m}개월 뒤)`,ym:fcYM(d)})}
+  const pv=t=>{const d=fcDate(st.P,t);return `<div class="fcpvh">${d.getFullYear()}년 ${d.getMonth()+1}월 예상</div>`+sc.map((x,k)=>x.p<0.005?'':`<div class="fcpvr" style="--c:${FCK[k].c}"><span>${FCK[k].e} ${FCK[k].n} <small>${Math.round(x.p*100)||'<1'}%</small></span><b>${f(x.path[t])}</b><i class="${x.path[t]>=last?'up':'dn'}">${pct(x.path[t]/last-1,0)}</i></div>`).join('')};
+  const tbl=`<table class="fct"><tr><th>달</th>${sc.map((x,k)=>x.p<0.005?'':`<th style="color:${FCK[k].c}">${FCK[k].n}<br>${Math.round(x.p*100)||'<1'}%</th>`).join('')}</tr>${months.map(m=>`<tr><td>${m.ym}</td>${sc.map((x,k)=>x.p<0.005?'':`<td>${f(x.path[m.t])}<small class="${x.path[m.t]>=last?'up':'dn'}">${pct(x.path[m.t]/last-1,0)}</small></td>`).join('')}</tr>`).join('')}</table>`;
   const cards=sc.map((x,k)=>{const K=FCK[k],ms=FCM.filter(t=>t<=H);
     if(x.p<0.005)return `<div class="fck" style="--c:${K.c}"><div class="fckh"><span>${K.e} ${K.n}</span><b>거의 없음 (0%)</b></div><div class="hint">시뮬레이션 1,000번 중 이 흐름으로 간 경우가 거의 없었어요.</div></div>`;
     const rows=ms.map(t=>{const v=x.path[t];return `<div class="fckr"><span>${FCML[t]}<small>${fcYMD(fcDate(st.P,t))}</small></span><b>${f(v)}</b><i class="${v>=last?'up':'dn'}">${pct(v/last-1,0)}</i></div>`}).join('');
@@ -1281,13 +1288,16 @@ function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,c
   <div class="fctab"><button type="button" data-h="252"${H===252?' class="on"':''}>1년</button><button type="button" data-h="504"${H===504?' class="on"':''}>2년</button><span class="fctip">차트를 누르면 그 날짜의 예상 가격이 나와요</span></div>
   <div class="fcwrap"><canvas class="fcmain"></canvas></div>
   <div class="fcpb">${seg}</div><div class="fcpl">${FCK.map((K,k)=>`<span><i style="background:${K.c}"></i>${K.n}</span>`).join('')}</div>
+  <div class="fcpick"><div class="fcnh">📅 원하는 달의 예상 가격 보기</div><select class="fcsel"><option value="">달을 선택하세요 (예: ${fcYM(fcDate(st.P,126*(H===252?1:3)/1))})</option>${months.map(m=>`<option value="${m.t}"${st.selT===m.t?' selected':''}>${m.lab}</option>`).join('')}</select><div class="fcpv"></div></div>
   <div class="fcnh" style="margin-top:12px">흐름별로 자세히 보기 <span class="mut">(숫자는 ${hl} 뒤 기준 확률)</span></div>
   ${cards}
+  <details class="fcdt"><summary>📋 월별 가격표 전체 보기</summary>${tbl}</details>
   <details class="fcdt"><summary>🧩 AI가 본 근거 보기 (신경망·책 규칙·지표·뉴스)</summary><div class="fcwh"><div class="fcnh">가운데 기준 오른쪽=상승, 왼쪽=하락</div>${bars}
    <div class="hint" style="margin-top:6px">위 점수들을 가중 평균한 것이 종합 점수예요. 신경망 믿음도(과거 검증): <b>${rel}</b> · 변동성은 최근 ${Math.round(fc.s0*1000)/10}%/일 → 장기 ${Math.round(fc.sInf*1000)/10}%/일로 돌아온다고 가정했어요.</div></div>${news}</details>
   <div class="hint" style="margin-top:8px">⚠ 미래 가격은 누구도 맞힐 수 없어요. 이 차트는 신경망·책 규칙·지표·뉴스가 가리키는 <b>방향</b>에 과거 변동성을 얹어 1,000번 시뮬레이션한 결과를 흐름별로 나눈 <b>가능성</b>이에요. 각 선은 그 흐름에 속한 경우들의 중간 경로이며 투자 권유가 아닙니다.</div>`;
   st.cv=root.querySelector('canvas.fcmain');const cv=st.cv;
-  root.querySelectorAll('.fctab button').forEach(bt=>bt.addEventListener('click',()=>{st.H=+bt.dataset.h;st.cross=-1;fcRender(st)}));
+  {const sel=root.querySelector('.fcsel'),box=root.querySelector('.fcpv');const show=()=>{const t=+sel.value;if(!t){st.selT=null;box.innerHTML='';fcDraw(st);return}st.selT=t;st.cross=-1;box.innerHTML=pv(t);fcDraw(st)};sel.addEventListener('change',show);if(st.selT&&st.selT<=H){box.innerHTML=pv(st.selT)}}
+  root.querySelectorAll('.fctab button').forEach(bt=>bt.addEventListener('click',()=>{st.H=+bt.dataset.h;st.cross=-1;st.selT=null;fcRender(st)}));
   const at=e=>{const r=cv.getBoundingClientRect();st.cross=e.clientX-r.left;fcDraw(st)};
   cv.addEventListener('pointerdown',e=>{at(e)});cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)at(e)});
   fcDraw(st)}
@@ -1321,7 +1331,8 @@ function fcDraw(st){const cv=st.cv;if(!cv||!cv.isConnected)return;const {A,P,fc}
   /* 끝 태그: 가능성 % + 가격 */
   tags.forEach(o=>{const K=FCK[o.k],w=padR-3;roundRect(g,W-padR+1,o.y-13,w,26,6);g.fillStyle=K.c;g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='bold 11px sans-serif';g.fillText(`${Math.round(o.p*100)||'<1'}% · ${pct(o.v/last-1,0)}`,W-padR+1+w/2,o.y-1);g.font='10px sans-serif';g.fillText(shortNum(o.v,A),W-padR+1+w/2,o.y+10)});
   const tip=st.root.querySelector('.fctip');
-  if(st.cross>=0){const cx=clamp(st.cross,padL,W-padR);g.strokeStyle='rgba(15,23,42,.5)';g.beginPath();g.moveTo(cx,by);g.lineTo(cx,padT+ph);g.stroke();
+  const cr=st.cross>=0?st.cross:(st.selT!=null&&st.selT<=TH?XF(st.selT):-1);
+  if(cr>=0){const cx=clamp(cr,padL,W-padR);g.strokeStyle='rgba(15,23,42,.5)';g.beginPath();g.moveTo(cx,by);g.lineTo(cx,padT+ph);g.stroke();
     if(cx>=x0){const t=clamp(Math.round((cx-x0)/fw*TH),0,TH),d=fcDate(P,t);sc.forEach((x,k)=>{if(x.p<0.005)return;g.fillStyle=FCK[k].c;g.beginPath();g.arc(XF(t),Y(x.path[t]),4,0,7);g.fill()});
       if(tip)tip.innerHTML=`<b>${fcYMD(d)}</b><br>`+sc.map((x,k)=>x.p<0.005?'':`<span style="color:${FCK[k].c}">●</span> ${FCK[k].n} <b>${f(x.path[t])}</b>`).filter(Boolean).join(' · ')}
     else{const i=clamp(Math.round((cx-padL)/hw*(Hn-1)),0,Hn-1),x=hs[i];g.fillStyle='#2563EB';g.beginPath();g.arc(XH(i),Y(x.c),3.8,0,7);g.fill();if(tip)tip.innerHTML=`<b>${x.d.replace(/-/g,'.')}</b> 종가 <b>${f(x.c)}</b> (지난 가격)`}}
