@@ -158,6 +158,22 @@ details>summary::-webkit-details-marker{display:none}
 .bzsc{font-size:12px;color:var(--mut);margin:3px 0 6px;text-align:right}.bzsc b{color:#E2E8F0;font-size:14px}
 .bzl{list-style:none;margin:0 0 6px;padding:0}.bzl li{display:flex;gap:8px;font-size:13px;line-height:1.5;padding:5px 0;border-top:1px solid rgba(51,65,85,.55)}.bzl li:first-child{border-top:0}.bzl li>span:first-child{flex:0 0 20px;text-align:center}
 .bzc{font-size:13.5px;line-height:1.6;background:rgba(56,189,248,.08);border-radius:10px;padding:8px 10px}
+.fcard{margin:10px 0;padding:12px;background:#0F1B30;border:1px solid rgba(168,85,247,.45);border-radius:14px}
+.fch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;margin-bottom:8px}
+.fcbd{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:#A855F7;color:#fff;white-space:nowrap}
+.fcsum{font-size:14px;line-height:1.6;margin-bottom:8px}.fcsum b.up{color:var(--up)}.fcsum b.dn{color:var(--dn)}.fcsum b.warn{color:var(--warn)}.fcm{font-size:12.5px;color:#CBD5E1}
+.fctab{display:flex;align-items:center;gap:6px;margin-bottom:6px}.fctab button{flex:0 0 auto;white-space:nowrap;border:1px solid #334155;background:#111C2E;color:#CBD5E1;font-weight:800;font-size:13px;padding:5px 14px;border-radius:99px}.fctab button.on{background:#A855F7;border-color:#A855F7;color:#fff}
+.fctip{flex:1;min-width:0;font-size:11.5px;color:var(--mut);margin-left:6px;line-height:1.35}
+.fcwrap{position:relative;border-radius:10px;overflow:hidden;background:#0B1324}.fcwrap canvas{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.fcleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin:6px 2px}.fcleg i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}.fcleg i.dsh{height:0;border-top:2px dashed;background:none}
+.fcsc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.fcs{padding:8px 6px;border-radius:10px;background:#111C2E;border:1px solid #243247;font-size:12px;text-align:center}.fcs small{display:block;font-weight:800;font-size:11.5px;margin-bottom:5px;color:#E2E8F0}.fcs.g{border-color:rgba(52,211,153,.6)}.fcs.m{border-color:rgba(250,204,21,.6)}.fcs.r{border-color:rgba(248,113,113,.6)}
+.fcs div{margin-top:4px;line-height:1.35}.fcs span{display:block;font-size:10.5px;color:var(--mut)}.fcs b{display:block;font-size:12.5px}.fcs i{font-style:normal;font-weight:800}.fcs i.up{color:var(--up)}.fcs i.dn{color:var(--dn)}
+.fcpr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}.fcpr div{padding:8px 4px;text-align:center;background:rgba(168,85,247,.10);border-radius:10px}.fcpr small{display:block;font-size:10.5px;color:var(--mut);line-height:1.3;min-height:27px}.fcpr b{font-size:20px}.fcpr b.up{color:var(--up)}.fcpr b.dn{color:var(--dn)}
+.fcwh{margin-top:8px}.fcnh{font-size:13px;font-weight:800;margin:4px 0 6px}
+.fcw{display:grid;grid-template-columns:1fr 70px 34px;gap:2px 8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcw>span{grid-column:1/4}.fcw>em{grid-column:1/4;font-style:normal;font-size:11px;color:var(--mut);line-height:1.35}.fcw.off{opacity:.55}
+.fcw .fcb0{grid-column:1/3;position:relative;height:8px;background:#1E293B;border-radius:6px}.fcw .fcb0:after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#64748B}.fcw .fcb0 i{position:absolute;top:0;bottom:0;border-radius:6px}.fcw .fcb0 i.u{background:var(--up)}.fcw .fcb0 i.d{background:var(--dn)}.fcw b{grid-column:3;text-align:right;font-size:13px}
+.fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cscroll{position:absolute;top:0;right:0;bottom:0;width:74px;touch-action:pan-y;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px}.cscroll span{font-size:13px;color:#475569;opacity:.8}
@@ -748,6 +764,7 @@ function renderOut(){
       <div class="k"><div class="l">본전까지</div><div class="v warn">${A.beUp>0?pct(A.beUp):'달성'}</div></div>
     </div>
     ${chartHTML('cm')}
+    ${fcHTML('cm')}
     ${infoGrid(A,p.sym)}
     ${wave}
     ${A.P&&A.P.length?bookHTML(A.P):''}
@@ -756,7 +773,7 @@ function renderOut(){
     ${A.lossOver?`<div class="alert" style="margin-top:6px">⚠ 손실 ${pct(A.ret)} — 정한 허용선 ${p.rules.maxLoss}% 초과. 물타기 금지, 규칙대로 정리 검토.</div>`:''}
     <details id="more"><summary>자세히 · 물타기 계산 · 설정 ▾</summary>${moreHTML(A)}</details>
   </div>`;
-  mountChart('cm',A,(A.data&&A.data.sym)||p.sym);bindMore(A);
+  mountChart('cm',A,(A.data&&A.data.sym)||p.sym);mountForecast('cm',A,(A.data&&A.data.sym)||p.sym,p.name||p.query);bindMore(A);
 }
 function recHTML(A,p){
   const r=A.rec;if(!r)return '';const f=A.fmt;const W=A.W;
@@ -1118,6 +1135,143 @@ function sigStrip(ch,info,isg){
   const items=list.map(x=>`<div class="sgk"><span class="sgc ${x.d>0?'up':x.d<0?'dn':''}">${x.d==null?'?':x.d>0?'▲':x.d<0?'▼':'–'}</span>${x.k}<span class="sgd">${esc(x.s)}</span></div>`).join('');
   el.innerHTML=`<div class="sgh"><span>${['','한','두','세'][list.length]} 신호</span><span class="sgb ${bc}">${badge}</span></div><div class="sgr">${items}</div>${cx}`;
 }
+/* ---------- 🔮 신경망 2년 예상 흐름 (차트·지표·책 규칙·뉴스를 모두 합쳐 시뮬레이션) ----------
+   1) 신경망 3종(전체종목 10일 · 이 종목 10일 · 이 종목 60일) + 책 규칙 + 차트 지표 + 파동 + 뉴스 → 종합 기울기 S(-1~+1)
+   2) S 가 정한 방향 기울기에 이 종목의 과거 변동성을 얹어 경로 1,000개를 시뮬레이션(두꺼운 꼬리·변동성 변화 포함)
+   3) 날짜별 10·25·50·75·90% 가격대를 보라색 '예상 구간' 네모칸 안에 그린다 */
+const FC_POS=["상승","급등","강세","최대","최고","호실적","흑자","수주","상향","돌파","신고가","승인","성장","개선","증가","기대","호재","반등","순매수","자사주","서프라이즈","beat","surge","soar","record","upgrade","raises","rally","jump","gain","strong","approval","buyback","wins","outperform","bullish","tops","higher"];
+const FC_NEG=["하락","급락","약세","적자","감소","하향","부진","우려","소송","리콜","유상증자","쇼크","경고","손실","매도","순매도","악재","제재","조사","압수수색","횡령","배임","감산","신저가","불확실","miss","plunge","fall","drop","downgrade","cut","lawsuit","recall","probe","weak","loss","slump","warning","delay","offering","bearish","lower","tumble","sink","investigation"];
+const NEWSC={},FCC={},FCS={};
+const FCQ=[0.05,0.1,0.25,0.5,0.75,0.9,0.95],FCV='#A855F7';
+function fcHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function fcSD(a){if(a.length<2)return 0;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))}
+function fcClassify(items){const now=Date.now();let sw=0,ss=0,pos=0,neg=0;
+  const out=items.map(it=>{const t=it.title.toLowerCase();let s=0;for(const w of FC_POS)if(t.includes(w))s++;for(const w of FC_NEG)if(t.includes(w))s--;
+    if(t.includes('적자 축소')||t.includes('손실 축소'))s+=2;const sg=s>0?1:s<0?-1:0,w=Math.exp(-Math.max(0,(now-it.at)/86400000)/4);
+    sw+=w;ss+=w*sg;if(sg>0)pos++;else if(sg<0)neg++;return {title:it.title,at:it.at,sg}});
+  return {score:out.length?clamp(ss/(sw+3)*1.5,-1,1):0,n:out.length,pos,neg,items:out,t:Date.now()}}
+async function fcLoadNews(sym,name,kr){
+  const key=sym;if(NEWSC[key]&&Date.now()-NEWSC[key].t<600000)return NEWSC[key];
+  try{const q=encodeURIComponent((kr?(name||sym.replace(/\..*/,'')):sym.replace(/\..*/,'')+' stock')+' when:7d');
+    const url=kr?`https://news.google.com/rss/search?q=${q}&hl=ko&gl=KR&ceid=KR:ko`:`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`;
+    const xml=await viaProxies(url,true,9000);const doc=new DOMParser().parseFromString(xml,'text/xml');
+    const items=[...doc.querySelectorAll('item')].slice(0,40).map(it=>({title:((it.querySelector('title')||{}).textContent||'').trim(),at:Date.parse((it.querySelector('pubDate')||{}).textContent||'')||Date.now()})).filter(x=>x.title);
+    return NEWSC[key]=fcClassify(items)}
+  catch(e){return NEWSC[key]={score:0,n:0,pos:0,neg:0,items:[],fail:true,t:Date.now()-540000}}}
+/* 이 종목 60거래일 뒤 방향을 배우는 작은 신경망 (시간 순서로 검증해서 믿을 만한 정도를 같이 계산) */
+function runNNL(key,I){const n=I.c.length,H=60;if(n<300)return null;if(NNC[key])return NNC[key];
+  const ap=[];for(let i=60;i<n;i++)if(I.atr[i])ap.push(I.atr[i]/I.c[i]);ap.sort((a,b)=>a-b);const thr=clamp((ap[ap.length>>1]||0.02)*Math.sqrt(H)*0.7,0.06,0.3);
+  const X=[],Y=[];for(let i=60;i<n-H;i+=2){const f=featAt(I,i);if(!f)continue;const r=I.c[i+H]/I.c[i]-1;X.push(f);Y.push(r>thr?1:r<-thr?2:0)}
+  if(X.length<80)return null;const cnt=[0,0,0];Y.forEach(y=>cnt[y]++);const cw=cnt.map(c=>c?clamp(Y.length/(3*c),0.5,3):1),W=Y.map(y=>cw[y]);
+  const cut=Math.floor(X.length*0.75),gap=Math.ceil(H/2/2);const mA=new MLP(11,16,3,77);mA.train(X.slice(0,Math.max(10,cut-gap)),Y.slice(0,Math.max(10,cut-gap)),W.slice(0,Math.max(10,cut-gap)),70);
+  const vy=Y.slice(cut);let hit=0;X.slice(cut).forEach((x,j)=>{const p=mA.fw(x).p;if(p.indexOf(Math.max(...p))===vy[j])hit++});const vc=[0,0,0];vy.forEach(y=>vc[y]++);
+  const acc=vy.length?hit/vy.length:0,base=vy.length?Math.max(...vc)/vy.length:0;
+  const m=new MLP(11,16,3,77);m.train(X,Y,W,80);const fc=featAt(I,n-1);if(!fc)return null;const p=m.fw(fc).p;
+  return NNC[key]={p,acc,base,rel:clamp(0.6+(acc-base)*4,0.3,1),thr,H,nv:vy.length}}
+/* 모든 근거를 -1(하락) ~ +1(상승) 점수로 */
+function fcSignals(A,P,nw){const I=A.I,L=I?runNNL('L'+(A.data&&A.data.sym||'')+P.length+P[P.length-1].c,I):null,bk=bookRules(P),comp=[];
+  const add=(k,lab,v,w,note)=>comp.push({k,lab,v:v==null?null:clamp(v,-1,1),w,note});
+  add('g','🧠 전체 종목 신경망 (10일)',A.G?A.G.tilt:null,0.22,A.G?`큰 상승 ${Math.round(A.G.p[1]*100)}% · 큰 하락 ${Math.round(A.G.p[2]*100)}%`:'데이터 부족');
+  add('s','🧠 이 종목 신경망 (10일)',A.nn?(A.nn.p[1]-A.nn.p[2])*2.2*A.nn.rel:null,0.08,A.nn?`상승 ${Math.round(A.nn.p[1]*100)}% · 하락 ${Math.round(A.nn.p[2]*100)}%`:'데이터 부족');
+  add('l','🧠 이 종목 신경망 (60일)',L?(L.p[1]-L.p[2])*2*L.rel:null,0.14,L?`상승 ${Math.round(L.p[1]*100)}% · 하락 ${Math.round(L.p[2]*100)}% · 과거 검증 적중 ${Math.round(L.acc*100)}% (찍기 ${Math.round(L.base*100)}%)`:'봉이 부족해요');
+  add('b','📚 주식책 차트 규칙',bk?bk.sc/3:null,0.16,bk?`좋은 신호 ${bk.R.filter(r=>r.s>0).length}개 · 주의 ${bk.R.filter(r=>r.s<0).length}개`:'데이터 부족');
+  add('t','📈 차트 지표 (추세·RSI·MACD·거래량)',A.T?A.T.tech/60:null,0.14,A.T?`종합 ${A.T.tech>=0?'+':''}${A.T.tech.toFixed(0)}점`:'데이터 부족');
+  add('w','🌊 파동·바닥 신호',A.W?(A.W.bottom-50)/50:null,0.10,A.W?`바닥 신호 ${A.W.bottom}점`:'데이터 부족');
+  add('n','📰 뉴스 (최근 7일)',nw&&nw.n?nw.score:null,0.16,nw?(nw.n?`${nw.n}건 · 호재 ${nw.pos} · 악재 ${nw.neg}`:nw.fail?'불러오지 못해 반영 안 함':'최근 뉴스가 없어요'):'불러오는 중…');
+  let sw=0,ss=0;comp.forEach(c=>{if(c.v!=null){sw+=c.w;ss+=c.w*c.v}});
+  const S=sw?ss/sw:0,rel=L?L.rel:A.nn?A.nn.rel:0.5;return {comp,S,cov:sw,L,rel}}
+/* 몬테카를로: 방향 기울기(S) + 과거 변동성 → 날짜별 가격대 */
+function fcSim(P,S,seedKey){const n=P.length,c=P.map(x=>x.c),last=c[n-1],lr=[];for(let i=1;i<n;i++)lr.push(Math.log(c[i]/c[i-1]));
+  const s20=fcSD(lr.slice(-20)),s120=fcSD(lr.slice(-120)),sAll=fcSD(lr.slice(-500));
+  const s0=clamp(0.5*s20+0.5*s120,0.006,0.12),sInf=clamp(0.5*s120+0.5*sAll,0.006,0.08);
+  const yrs=Math.min(3,(n-1)/252),hist=n>260?Math.log(last/c[n-1-Math.round(yrs*252)])/yrs:0.06;
+  const muL=clamp(0.3*hist+0.7*0.06,-0.06,0.14),m1=S*0.22,T=504,N=1000;
+  const rng=mulberry32(fcHash(seedKey)),X=new Float64Array(N*T);
+  for(let p=0;p<N;p++){const vm=Math.exp(0.22*gauss(rng));let x=0;
+    for(let t=0;t<T;t++){const sg=(sInf+(s0-sInf)*Math.pow(0.5,t/60))*vm,mu=(muL+m1*Math.pow(0.5,t/150))/252;/* 중간값(중앙값)이 가는 방향 */
+      let k=0;for(let j=0;j<5;j++){const u=gauss(rng);k+=u*u}const z=gauss(rng)/Math.sqrt(k/5)*0.7746;x+=mu+sg*z;X[p*T+t]=x}}
+  const B=FCQ.map(()=>new Float64Array(T+1)),col=new Float64Array(N);B.forEach(b=>b[0]=last);
+  for(let t=0;t<T;t++){for(let p=0;p<N;p++)col[p]=X[p*T+t];col.sort();FCQ.forEach((q,k)=>{B[k][t+1]=last*Math.exp(col[Math.min(N-1,Math.floor(q*N))])})}
+  const prob=(t,r)=>{let k=0;const L=Math.log(r);for(let p=0;p<N;p++)if(X[p*T+t-1]>L)k++;return k/N};
+  return {last,T,B,s0,sInf,muL,m1,p1:{up:prob(252,1),hi:prob(252,1.3),lo:1-prob(252,0.7)},p2:{up:prob(504,1),hi:prob(504,1.3),lo:1-prob(504,0.7)}}}
+function fcDate(P,t){const d=new Date(P[P.length-1].d+'T00:00:00');d.setDate(d.getDate()+Math.ceil(t*365/252));return d}
+const fcYM=d=>String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0');
+const fcYMD=d=>`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
+function fcHTML(id){return `<div class="fcard" id="fc_${id}"><div class="load" style="padding:14px"><div class="spin"></div>신경망 학습·2년 시뮬레이션 중…</div></div>`}
+async function mountForecast(id,A,sym,name){const root=document.getElementById('fc_'+id);if(!root)return;
+  try{const P=A.P||[];if(P.length<130||!A.I||!A.T){root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 2년 예상 흐름</b></div><div class="hint">가격 이력이 130일 이상 있어야 예상 흐름을 만들 수 있어요. (지금 ${P.length}일)</div>`;return}
+    const kr=/\.(KS|KQ)$/i.test(sym);const old=FCS[id];const st=FCS[id]={id,root,A,P,sym,name,kr,H:old&&old.sym===sym?old.H:504,cross:-1,nw:NEWSC[sym]||null,seq:(old?old.seq:0)+1};
+    await new Promise(r=>setTimeout(r,30));if(FCS[id]!==st)return;
+    fcCompute(st);fcRender(st);
+    if(!st.nw||Date.now()-st.nw.t>600000){const nw=await fcLoadNews(sym,name,kr);if(FCS[id]!==st||!document.body.contains(root))return;st.nw=nw;fcCompute(st);fcRender(st)}
+  }catch(e){root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 2년 예상 흐름</b></div><div class="hint">예상 흐름을 만들지 못했어요. 새로고침(↻) 후 다시 확인해 주세요.</div>`;if(window.console)console.warn('forecast',e)}}
+function fcCompute(st){const sg=fcSignals(st.A,st.P,st.nw);const key=st.sym+'|'+st.P.length+'|'+st.P[st.P.length-1].c+'|'+sg.S.toFixed(3);
+  st.sig=sg;st.fc=FCC[key]||(FCC[key]=fcSim(st.P,sg.S,key))}
+function fcLabel(S){return S>=0.35?'뚜렷한 상승 쪽':S>=0.12?'완만한 상승 쪽':S>-0.12?'방향이 뚜렷하지 않음':S>-0.35?'완만한 하락 쪽':'뚜렷한 하락 쪽'}
+function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,b=fc.B,last=fc.last,S=sig.S,cls=S>=0.12?'up':S<=-0.12?'dn':'warn';
+  const one=(lab,c,k)=>`<div class="fcs ${c}"><small>${lab}</small><div><span>1년 뒤</span><b>${f(b[k][252])}</b><i class="${b[k][252]>=last?'up':'dn'}">${pct(b[k][252]/last-1,0)}</i></div><div><span>2년 뒤</span><b>${f(b[k][504])}</b><i class="${b[k][504]>=last?'up':'dn'}">${pct(b[k][504]/last-1,0)}</i></div></div>`;
+  const bars=sig.comp.map(c=>c.v==null?`<div class="fcw off"><span>${c.lab}</span><div class="fcb0"></div><b>-</b><em>${esc(c.note)}</em></div>`:
+    `<div class="fcw"><span>${c.lab}</span><div class="fcb0"><i class="${c.v>=0?'u':'d'}" style="${c.v>=0?'left:50%':'right:50%'};width:${Math.abs(c.v)*50}%"></i></div><b class="${c.v>=0.08?'up':c.v<=-0.08?'dn':'mut'}">${c.v>=0?'+':''}${Math.round(c.v*100)}</b><em>${esc(c.note)}</em></div>`).join('');
+  const news=nw&&nw.items&&nw.items.length?`<div class="fcn"><div class="fcnh">📰 반영한 최근 뉴스 <span class="mut">(제목 키워드로 자동 분류)</span></div>${nw.items.slice(0,4).map(x=>`<div class="fcni"><span class="bkt ${x.sg>0?'up':x.sg<0?'dn':'warn'}">${x.sg>0?'호재':x.sg<0?'악재':'중립'}</span>${esc(x.title)}</div>`).join('')}</div>`:'';
+  const rel=sig.rel>=0.85?'꽤 맞았던 편':sig.rel>=0.55?'보통':'약한 편';
+  root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 2년 예상 흐름</b><span class="fcbd">보라색 네모칸 = 예상</span></div>
+  <div class="fcsum">종합 판단 <b class="${cls}">${fcLabel(S)}</b> <span class="mut">(점수 ${S>=0?'+':''}${Math.round(S*100)})</span><br>
+   <span class="fcm">2년 뒤 중간 시나리오 <b>${f(b[3][504])}</b> <i class="${b[3][504]>=last?'up':'dn'}">${pct(b[3][504]/last-1,0)}</i> · 10명 중 8명이 들어갈 범위 <b>${f(b[1][504])} ~ ${f(b[5][504])}</b></span></div>
+  <div class="fctab"><button type="button" data-h="252"${st.H===252?' class="on"':''}>1년</button><button type="button" data-h="504"${st.H===504?' class="on"':''}>2년</button><span class="fctip">차트를 누르거나 끌어서 날짜별 예상 보기</span></div>
+  <div class="fcwrap"><canvas></canvas></div>
+  <div class="fcleg"><span><i style="background:#FACC15"></i>중간값</span><span><i style="background:rgba(168,85,247,.55)"></i>50% 범위</span><span><i style="background:rgba(168,85,247,.22)"></i>80% 범위</span><span><i class="dsh" style="border-color:#34D399"></i>낙관</span><span><i class="dsh" style="border-color:#F87171"></i>비관</span></div>
+  <div class="fcsc">${one('📈 낙관 (상위 10%)','g',5)}${one('🎯 기본 (중간)','m',3)}${one('📉 비관 (하위 10%)','r',1)}</div>
+  <div class="fcpr"><div><small>2년 뒤 지금보다 높을 확률</small><b class="${fc.p2.up>=0.5?'up':'dn'}">${Math.round(fc.p2.up*100)}%</b></div><div><small>+30% 이상 오를 확률</small><b class="up">${Math.round(fc.p2.hi*100)}%</b></div><div><small>-30% 이상 내릴 확률</small><b class="dn">${Math.round(fc.p2.lo*100)}%</b></div></div>
+  <div class="fcwh"><div class="fcnh">🧩 어떤 정보를 봤나 <span class="mut">(가운데 기준 오른쪽=상승, 왼쪽=하락)</span></div>${bars}
+   <div class="hint" style="margin-top:6px">위 점수들을 가중 평균한 것이 종합 점수예요. 신경망 믿음도(과거 검증): <b>${rel}</b> · 변동성은 최근 ${Math.round(fc.s0*1000)/10}%/일 → 장기 ${Math.round(fc.sInf*1000)/10}%/일로 돌아온다고 가정했어요.</div></div>
+  ${news}
+  <div class="hint" style="margin-top:8px">⚠ 2년 뒤 가격은 누구도 맞힐 수 없어요. 이 차트는 신경망·책 규칙·지표·뉴스가 가리키는 <b>방향 기울기</b>에 과거 변동성을 얹어 1,000번 시뮬레이션한 <b>가능성의 범위</b>예요. 먼 미래일수록 범위가 넓어지는 게 정상이며 투자 권유가 아닙니다.</div>`;
+  const cv=root.querySelector('canvas');st.cv=cv;
+  root.querySelectorAll('.fctab button').forEach(bt=>bt.addEventListener('click',()=>{st.H=+bt.dataset.h;st.cross=-1;fcRender(st)}));
+  const at=e=>{const r=cv.getBoundingClientRect();st.cross=e.clientX-r.left;fcDraw(st)};
+  cv.addEventListener('pointerdown',e=>{at(e)});cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)at(e)});
+  fcDraw(st)}
+function fcDraw(st){const cv=st.cv;if(!cv||!cv.isConnected)return;const {A,P,fc}=st,b=fc.B,last=fc.last,n=P.length,f=A.fmt,TH=st.H;
+  const W=Math.max(260,cv.parentElement.clientWidth),Ht=Math.round(clamp(W*0.9,300,380)),dpr=window.devicePixelRatio||1;
+  cv.style.width=W+'px';cv.style.height=Ht+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(Ht*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Ht);
+  const padL=6,padR=64,padT=34,padB=24,pw=W-padL-padR,ph=Ht-padT-padB,Hn=Math.min(n,150),hw=pw*(TH===252?0.30:0.24),x0=padL+hw,fw=pw-hw;
+  const hs=P.slice(n-Hn);let lo=Infinity,hi=-Infinity;hs.forEach(x=>{lo=Math.min(lo,x.l||x.c);hi=Math.max(hi,x.h||x.c)});lo=Math.min(lo,b[0][TH]*0.98);for(let t=0;t<=TH;t++){lo=Math.min(lo,b[0][t]);hi=Math.max(hi,b[6][t])}
+  const yl=Math.log(lo*0.93),yh=Math.log(hi*1.06),Y=v=>padT+(yh-Math.log(v))/(yh-yl)*ph,XH=i=>padL+i/(Hn-1)*hw,XF=t=>x0+t/TH*fw;
+  g.font='11px sans-serif';g.textBaseline='alphabetic';
+  /* 예상 구간 네모칸 */
+  const bx=x0,by=padT-6,bw=fw+padR-6,bh=ph+12;roundRect(g,bx,by,bw,bh,10);g.fillStyle='rgba(168,85,247,.10)';g.fill();g.setLineDash([6,4]);g.strokeStyle='rgba(192,132,252,.9)';g.lineWidth=1.6;g.stroke();g.setLineDash([]);g.lineWidth=1;
+  /* 가격 눈금 */
+  g.fillStyle='#64748B';g.textAlign='left';g.strokeStyle='rgba(51,65,85,.55)';for(let k=0;k<=4;k++){const v=Math.exp(yl+(yh-yl)*k/4),y=Y(v);g.beginPath();g.moveTo(padL,Math.round(y)+.5);g.lineTo(W-padR+2,Math.round(y)+.5);g.stroke();g.fillText(shortNum(v,A),W-padR+6,y+4)}
+  /* 반년 눈금 */
+  g.textAlign='center';for(let m=126;m<=TH;m+=126){const x=XF(m);g.strokeStyle='rgba(192,132,252,.28)';g.setLineDash([2,4]);g.beginPath();g.moveTo(x,by+22);g.lineTo(x,padT+ph);g.stroke();g.setLineDash([]);g.fillStyle='#A78BFA';g.fillText(fcYM(fcDate(P,m)),x,Ht-8)}
+  g.fillStyle='#64748B';g.fillText(fcYM(new Date(P[n-Hn].d+'T00:00:00')),padL+16,Ht-8);g.fillText('오늘',x0,Ht-8);
+  /* 지난 가격 */
+  const hg=g.createLinearGradient(0,padT,0,padT+ph);hg.addColorStop(0,'rgba(56,189,248,.22)');hg.addColorStop(1,'rgba(56,189,248,0)');
+  g.beginPath();hs.forEach((x,i)=>{i?g.lineTo(XH(i),Y(x.c)):g.moveTo(XH(i),Y(x.c))});g.lineTo(x0,padT+ph);g.lineTo(padL,padT+ph);g.closePath();g.fillStyle=hg;g.fill();
+  g.beginPath();hs.forEach((x,i)=>{i?g.lineTo(XH(i),Y(x.c)):g.moveTo(XH(i),Y(x.c))});g.strokeStyle='#38BDF8';g.lineWidth=2;g.lineJoin='round';g.stroke();g.lineWidth=1;
+  /* 범위 띠 */
+  const band=(a,c,col)=>{g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(b[c][t])):g.moveTo(XF(t),Y(b[c][t]))}for(let t=TH;t>=0;t--)g.lineTo(XF(t),Y(b[a][t]));g.closePath();g.fillStyle=col;g.fill()};
+  band(0,6,'rgba(168,85,247,.10)');band(1,5,'rgba(168,85,247,.20)');band(2,4,'rgba(168,85,247,.38)');
+  const ln=(k,col,lw,dash)=>{g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(b[k][t])):g.moveTo(XF(t),Y(b[k][t]))}g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);g.lineWidth=1};
+  ln(5,'#34D399',1.4,[5,4]);ln(1,'#F87171',1.4,[5,4]);ln(3,'#FACC15',2.6);
+  /* 오늘 표시 */
+  g.strokeStyle='rgba(226,232,240,.7)';g.setLineDash([3,3]);g.beginPath();g.moveTo(x0,by);g.lineTo(x0,padT+ph);g.stroke();g.setLineDash([]);
+  g.fillStyle='#F8FAFC';g.beginPath();g.arc(x0,Y(last),4.5,0,7);g.fill();g.fillStyle='#38BDF8';g.beginPath();g.arc(x0,Y(last),2.6,0,7);g.fill();
+  /* 머리표 */
+  const tt=TH===252?'🔮 AI 예상 구간 · 1년':'🔮 AI 예상 구간 · 2년';g.font='bold 11.5px sans-serif';const tw=g.measureText(tt).width+16;roundRect(g,x0+8,by+6,tw,20,10);g.fillStyle=FCV;g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(tt,x0+16,by+20);
+  /* 끝 가격표 */
+  const tags=[[5,'#10B981','낙관'],[3,'#CA8A04','중간'],[1,'#EF4444','비관']].map(([k,c,l])=>({y:Y(b[k][TH]),k,c,l}));
+  for(let i=1;i<3;i++)if(tags[i].y-tags[i-1].y<26)tags[i].y=tags[i-1].y+26;
+  g.font='bold 10px sans-serif';tags.forEach(o=>{const v=b[o.k][TH],txt=`${o.l} ${pct(v/last-1,0)}`;roundRect(g,W-padR+1,o.y-9,padR-3,18,5);g.fillStyle=o.c;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,W-padR+1+(padR-3)/2,o.y+3.5)});
+  /* 십자선 + 날짜별 예상 */
+  const tip=st.root.querySelector('.fctip');
+  if(st.cross>=0){const cx=clamp(st.cross,padL,W-padR);g.strokeStyle='rgba(248,250,252,.55)';g.beginPath();g.moveTo(cx,by);g.lineTo(cx,padT+ph);g.stroke();
+    if(cx>=x0){const t=clamp(Math.round((cx-x0)/fw*TH),0,TH),d=fcDate(P,t);[[3,'#FACC15'],[5,'#34D399'],[1,'#F87171']].forEach(([k,c])=>{g.fillStyle=c;g.beginPath();g.arc(XF(t),Y(b[k][t]),3.6,0,7);g.fill()});
+      if(tip)tip.innerHTML=`<b>${fcYMD(d)}</b> 중간 <b style="color:#FACC15">${f(b[3][t])}</b> (${pct(b[3][t]/last-1,0)}) · 80% 범위 ${f(b[1][t])} ~ ${f(b[5][t])}`}
+    else{const i=clamp(Math.round((cx-padL)/hw*(Hn-1)),0,Hn-1),x=hs[i];g.fillStyle='#38BDF8';g.beginPath();g.arc(XH(i),Y(x.c),3.6,0,7);g.fill();if(tip)tip.innerHTML=`<b>${x.d.replace(/-/g,'.')}</b> 종가 <b>${f(x.c)}</b> (지난 가격)`}}
+  else if(tip)tip.textContent='차트를 누르거나 끌어서 날짜별 예상 보기'}
+window.addEventListener('resize',()=>{for(const k in FCS)fcDraw(FCS[k])});
+
 /* ---------- 🚧 매물대 돌파 후 안착 분석 ---------- */
 function brkZones(B,from){
   const V=B.slice(from),NB=28;let lo=Infinity,hi=-Infinity;V.forEach(b=>{if(b.l<lo)lo=b.l;if(b.h>hi)hi=b.h});
@@ -1404,6 +1558,7 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym,quiet){boxSel=boxSel||'#r
      ${qboxHTML(q,kr,fx,'d:'+cid,sym,price,P[P.length-1].d)}
      <div class="why">${esc(vtxt)}</div>
      ${chartHTML(cid)}
+     ${fcHTML(cid)}
      ${infoGrid(A,sym)}
      ${bookHTML(P)}
      ${W?`<div class="wv"><div class="wst">🌊 ${esc(W.stageTxt)}</div>
@@ -1423,7 +1578,7 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym,quiet){boxSel=boxSel||'#r
       <div class="pn">⚖ 손익비 <b class="${rr>=1.5?'up':rr>=1?'warn':'dn'}">1 : ${rr.toFixed(1)}</b> ${rr>=1.5?'(좋음)':rr>=1?'(보통)':'(불리 — 비중 작게)'} · 수량 비중은 1차·2차 각각 50%</div></div>
      <button type="button" class="pri" id="rkHold" data-sym="${esc(sym)}">이 종목 보유 중이에요 → 내 물린 종목으로 분석</button>
      <div class="hint">신경망(전체 종목 학습)+파동+지표로 계산한 참고 가격이에요. 확률이지 보장이 아니며, 손절가는 꼭 지키세요.</div>`;
-    mountChart(cid,A,sym);
+    mountChart(cid,A,sym);mountForecast(cid,A,sym,nm);
   }catch(e){rb.innerHTML=`${back?'<button type="button" class="sm ghost" id="rkBack">← 순위로</button>':''}<div class="alert w">${esc(nm)} 차트를 불러오지 못했어요. 코스피 전 종목·코스닥 상위 1,000·미국 상위 2,000 종목은 바로 열려요(처음 몇 시간은 채우는 중). 그 밖의 종목은 무료 시세 서버 상태에 따라 안 열릴 수 있어요.</div>`}
 }
 document.addEventListener('click',e=>{
