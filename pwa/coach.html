@@ -768,7 +768,6 @@ function renderOut(){
       <div class="k"><div class="l">본전까지</div><div class="v warn">${A.beUp>0?pct(A.beUp):'달성'}</div></div>
     </div>
     ${chartHTML('cm')}
-    ${fcHTML('cm')}
     ${infoGrid(A,p.sym)}
     ${wave}
     ${A.P&&A.P.length?bookHTML(A.P):''}
@@ -885,6 +884,7 @@ function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="csg"></div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
   <div class="clg"><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">두 손가락 벌리기=확대 · 끌기=이동 · 두 번 누르면 처음</span></div>
+  ${fcHTML(id)}
   <div class="cbk bz"></div>
   <details class="chelp"><summary>📖 RSI·MACD·일목 보는 법</summary><b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 MACD의 평균선이라 크로스로 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). <b>일목구름</b>: 가격이 구름 위에 있으면 상승 쪽, 아래면 하락 쪽이에요. RSI·MACD·일목 <b>세 신호가 같은 방향</b>이면 신호가 더 믿을 만해요.</details><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
@@ -1561,7 +1561,6 @@ async function openDetail(sym,boxSel,cid,back,nm0,ysym,quiet){boxSel=boxSel||'#r
      ${qboxHTML(q,kr,fx,'d:'+cid,sym,price,P[P.length-1].d)}
      <div class="why">${esc(vtxt)}</div>
      ${chartHTML(cid)}
-     ${fcHTML(cid)}
      ${infoGrid(A,sym)}
      ${bookHTML(P)}
      ${W?`<div class="wv"><div class="wst">🌊 ${esc(W.stageTxt)}</div>
