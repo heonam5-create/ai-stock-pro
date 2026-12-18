@@ -132,7 +132,11 @@ details>summary::-webkit-details-marker{display:none}
 .cfs{min-height:34px;min-width:40px;padding:0;font-size:16px;border-radius:8px}
 .ctg{display:flex;gap:3px;margin-top:4px}.ctg button{color:#64748B}.ctg button i{opacity:.35}.ctg button.on{color:#F1F5F9;border-color:#475569;background:#273449}.ctg button.on i{opacity:1}
 .cinfo{font-size:11.5px;line-height:1.45;margin:6px 2px 2px;min-height:34px;font-variant-numeric:tabular-nums}
-.ctg{flex-wrap:wrap}.ctg button{flex:1 1 22%}
+.ctg{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;align-items:center;padding-bottom:2px}.ctg::-webkit-scrollbar{display:none}
+.ctg button{flex:0 0 auto;padding:2px 11px;min-height:32px;border-radius:99px;white-space:nowrap}
+.ctg .pre{color:#CBD5E1;border-color:#334155}.ctg .pre.on{background:#38BDF8;border-color:#38BDF8;color:#06223a}
+.ctg .sep{flex:0 0 1px;height:18px;background:#334155;margin:0 2px}
+.chelp summary{cursor:pointer;font-weight:800;font-size:12.5px;text-align:left;color:#CBD5E1;list-style:none}.chelp summary::-webkit-details-marker{display:none}.chelp[open] summary{margin-bottom:6px}
 .csg{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:6px 0 2px;padding:7px 10px;background:#0F1B30;border:1px solid #243247;border-radius:12px;font-size:12.5px;font-weight:700}
 .csg:empty{display:none}
 .sgi{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -142,11 +146,11 @@ details>summary::-webkit-details-marker{display:none}
 .cxl{flex-basis:100%}
 .sgx{font-size:11.5px;font-weight:700;color:var(--mut)}.sgx.up{color:#34D399}.sgx.dn{color:#F87171}
 .sgb{margin-left:auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:8px;background:#475569;color:#fff;white-space:nowrap}.sgb.up{background:#10B981}.sgb.dn{background:#EF4444}
-.csg{display:block;padding:9px 10px 8px}
-.sgh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:var(--mut);margin-bottom:8px}
+.csg{display:block;padding:8px 10px 8px}
+.sgh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:var(--mut);margin-bottom:6px}
 .sgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.sgk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 7px;background:#111C2E;border:1px solid #243247;border-radius:10px;font-size:13px;font-weight:800;color:#E2E8F0;text-align:center}
-.sgk .sgc{width:34px;height:34px;font-size:15px}
+.sgk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 6px;background:#111C2E;border:1px solid #243247;border-radius:10px;font-size:13px;font-weight:800;color:#E2E8F0;text-align:center}
+.sgk .sgc{width:28px;height:28px;font-size:13px}
 .sgd{font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.25;padding:0 2px}
 .csg .sgx{display:block;margin-top:7px}
 .sgb{margin-left:0}
@@ -871,16 +875,18 @@ function drawSpark(A,sel){
   const lc=P[P.length-1].c,ly=y(lc);g.fillStyle='#E2E8F0';g.fillRect(w-padR,ly-7,padR,14);g.fillStyle='#0F172A';g.font='bold 10px sans-serif';g.textAlign='left';g.fillText(A.fmt(lc),w-padR+2,ly+3);
 }
 /* ---------- 프로 차트 (핀치 확대·이동, 분/일/주/월, 매물대·파동·피보·이평·매매선) ---------- */
-const CPREF=Object.assign({wave:true,vp:true,fib:false,ma:true,plan:true,rsi:true,macd:true,ichi:true,brk:true},store.get('mulin_chart_pref')||{});
+const CP_CLEAN={wave:false,vp:false,fib:false,ma:true,plan:false,rsi:true,macd:true,ichi:false,brk:false},CP_FULL={wave:true,vp:true,fib:false,ma:true,plan:true,rsi:true,macd:true,ichi:true,brk:true};
+const CPREF=Object.assign({},CP_CLEAN,store.get('mulin_chart_pref3')||{});
+const cpMode=()=>Object.keys(CP_CLEAN).every(k=>!!CPREF[k]===!!CP_CLEAN[k])?'clean':Object.keys(CP_FULL).every(k=>!!CPREF[k]===!!CP_FULL[k])?'full':'';
 const CHARTS={};const IDC={};
 function chartHTML(id){return `<div class="cbox" id="${id}">
   <div class="ctb"><div class="tfs">${[['5m','5분'],['15m','15분'],['60m','60분'],['D','일'],['W','주'],['M','월']].map(([k,l])=>`<button type="button" data-tf="${k}">${l}</button>`).join('')}</div><button type="button" class="cfs" data-cfs="1" aria-label="전체 화면">⤢</button></div>
-  <div class="ctg">${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399'],['rsi','RSI','#A78BFA'],['macd','MACD','#3B82F6'],['ichi','일목','#34D399'],['brk','돌파','#F59E0B']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
+  <div class="ctg"><button type="button" class="pre" data-preset="clean">✨ 깔끔</button><button type="button" class="pre" data-preset="full">📊 전체</button><span class="sep"></span>${[['wave','파동','#FBBF24'],['vp','매물대','#F59E0B'],['fib','피보','#A78BFA'],['ma','이평','#38BDF8'],['plan','매매선','#34D399'],['rsi','RSI','#A78BFA'],['macd','MACD','#3B82F6'],['ichi','일목','#34D399'],['brk','돌파','#F59E0B']].map(([k,l,c])=>`<button type="button" data-tg="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
   <div class="csg"></div>
   <div class="cinfo"></div><div class="cwrap"><canvas></canvas><div class="cmsg"></div><div class="cscroll" aria-hidden="true"><span>⇅</span></div></div>
-  <div class="clg"><span><i style="background:#FDE047"></i>5일</span><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">· 두 손가락 벌리기=확대 (가로·세로·대각선 자유) · 오므리기=축소 · 두 손가락으로 끌면 이동 · 한 손가락 끌기=기간 이동 · 두 번 누르면 처음</span></div>
+  <div class="clg"><span><i style="background:#F472B6"></i>20일</span><span><i style="background:#60A5FA"></i>60일</span><span class="mut">두 손가락 벌리기=확대 · 끌기=이동 · 두 번 누르면 처음</span></div>
   <div class="cbk bz"></div>
-  <div class="chelp">📖 <b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 MACD의 평균선이라 크로스로 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). <b>일목구름</b>: 가격이 구름 위에 있으면 상승 쪽, 아래면 하락 쪽이에요. RSI·MACD·일목 <b>세 신호가 같은 방향</b>이면 신호가 더 믿을 만해요.</div><div class="cvp"></div></div>`}
+  <details class="chelp"><summary>📖 RSI·MACD·일목 보는 법</summary><b>RSI</b>: 30 아래는 많이 떨어진 자리, 70 위는 과열이에요. 30을 다시 넘으면 반등 신호. <b>시그널선</b>(주황)은 MACD의 평균선이라 크로스로 신호를 확인해 줘요. <b>MACD</b>: 파란선이 주황선을 아래에서 위로 뚫으면 <b style="color:#34D399">골든크로스</b>(상승 신호), 위에서 아래로 뚫으면 <b style="color:#F87171">데드크로스</b>(하락 신호). <b>일목구름</b>: 가격이 구름 위에 있으면 상승 쪽, 아래면 하락 쪽이에요. RSI·MACD·일목 <b>세 신호가 같은 방향</b>이면 신호가 더 믿을 만해요.</details><div class="cvp"></div></div>`}
 function aggBars(P,mode){const out=[];let cur=null,key=null;for(const b of P){const d=new Date(b.d+'T00:00:00');let k;if(mode==='W'){const t=new Date(d);t.setDate(d.getDate()-((d.getDay()+6)%7));k=ymd(t)}else k=b.d.slice(0,7);
   if(k!==key){if(cur)out.push(cur);key=k;cur={d:b.d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v||0}}if(cur)out.push(cur);return out}
 function aggMin(b5,mins){if(mins===5)return b5;const out=[];let cur=null,key=null;const sec=mins*60;for(const b of b5){const k=Math.floor(b.t/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={t:k*sec,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=b.v}}if(cur)out.push(cur);return out}
@@ -901,7 +907,7 @@ function mountChart(id,A,sym){
   const ch={id,root,A,sym,tf:old&&old.sym===sym?old.tf:'D',bars:A.P,start:0,count:0,cross:-1,src:'',ptrs:new Map(),g0:null,lastTap:0,timer:null};
   CHARTS[id]=ch;setTF(ch,ch.tf,true);syncBtns(ch);bindChart(ch);
 }
-function syncBtns(ch){ch.root.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===ch.tf));ch.root.querySelectorAll('[data-tg]').forEach(b=>b.classList.toggle('on',!!CPREF[b.dataset.tg]))}
+function syncBtns(ch){ch.root.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===ch.tf));ch.root.querySelectorAll('[data-tg]').forEach(b=>b.classList.toggle('on',!!CPREF[b.dataset.tg]));const md=cpMode();ch.root.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===md))}
 async function setTF(ch,tf,first){
   ch.tf=tf;ch.cross=-1;clearInterval(ch.timer);const msg=ch.root.querySelector('.cmsg');msg.textContent='';
   if(tf==='D'){ch.bars=ch.A.P;ch.src='일봉 · '+(ch.A.data&&ch.A.data.src?'네이버 금융 스냅샷':'수동')+(ch.A.data&&ch.A.data.q?' + 실시간 현재가 반영':'')}
@@ -969,14 +975,13 @@ function drawChart(ch){
   if(ICH){for(let i=Math.max(1,s0);i<Math.min(n,s1);i++){const a0=ICH.A[i-1],b0=ICH.B[i-1],a1=ICH.A[i],b1=ICH.B[i];if(a0==null||b0==null||a1==null||b1==null)continue;
       g.fillStyle=(a0+a1)>=(b0+b1)?'rgba(16,185,129,.16)':'rgba(239,68,68,.16)';g.beginPath();g.moveTo(X(i-1),Y(a0));g.lineTo(X(i),Y(a1));g.lineTo(X(i),Y(b1));g.lineTo(X(i-1),Y(b0));g.closePath();g.fill()}}
   // 이동평균
-  if(CPREF.ma){const cs=B.map(b=>b.c);[[5,'#FDE047',1],[20,'#F472B6',1.4],[60,'#60A5FA',1.6]].forEach(([p,col,lw])=>{const m=SMA(cs,p);g.strokeStyle=col;g.lineWidth=lw;g.globalAlpha=.9;g.beginPath();let s=false;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){if(m[i]==null)continue;const x=X(i),y=Y(m[i]);if(!s){g.moveTo(x,y);s=true}else g.lineTo(x,y)}g.stroke();g.globalAlpha=1})}
+  if(CPREF.ma){const cs=B.map(b=>b.c);[[20,'#F472B6',1.3],[60,'#60A5FA',1.5]].forEach(([p,col,lw])=>{const m=SMA(cs,p);g.strokeStyle=col;g.lineWidth=lw;g.globalAlpha=.8;g.beginPath();let s=false;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){if(m[i]==null)continue;const x=X(i),y=Y(m[i]);if(!s){g.moveTo(x,y);s=true}else g.lineTo(x,y)}g.stroke();g.globalAlpha=1})}
   // 캔들
   const bw=Math.max(1,Math.min(14,cw*0.68));
   for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],up=b.c>=b.o,col=up?'#22D3A0':'#FF6B6B';const x=X(i);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x)+.5,Y(b.h));g.lineTo(Math.round(x)+.5,Y(b.l));g.stroke();const y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));g.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
   let bkX=null,bkSide=0;
   if(BK&&BK.found&&Y(BK.hi)>top&&Y(BK.hi)<priceB){const yy=Math.round(Y(BK.hi))+.5,x0=Math.max(0,X(Math.max(s0,BK.bi))-cw/2);g.strokeStyle='#F59E0B';g.lineWidth=1.4;g.setLineDash([6,4]);g.beginPath();g.moveTo(x0,yy);g.lineTo(plotW,yy);g.stroke();g.setLineDash([]);g.lineWidth=1;
-    if(BK.bi>=s0&&BK.bi<s1){const bx=X(BK.bi),by=Y(B[BK.bi].c);bkSide=by>top+60?-1:1;bkX=bx;markAt(g,bx,by,'#F59E0B');pillAt(g,'매물대 돌파',bx,by+bkSide*24,'#F59E0B',plotW)}}
-  if(ICH&&n-1>=s0&&n-1<s1){const sg=ichiSig(ICH,B,n-1);if(sg){const lx=X(n-1),ly=Y(B[n-1].c),col=sg.d>0?SUBC.up:sg.d<0?SUBC.dn:'#64748B';let sd=ly>top+60?-1:1;if(bkX!=null&&Math.abs(bkX-lx)<110&&sd===bkSide)sd=-sd;markAt(g,lx,ly,col);pillAt(g,sg.t,lx,ly+sd*24,col,plotW)}}
+    tags.push({y:Y(BK.hi),t:'돌파선 '+fmt(BK.hi),c:'#F59E0B',soft:true})}
   g.restore();
   // 거래량
   const vmax=Math.max(...V.map(b=>b.v||0))||1;for(let i=Math.max(0,s0);i<Math.min(n,s1);i++){const b=B[i],hh=(b.v||0)/vmax*volH;g.fillStyle=b.c>=b.o?'rgba(34,211,160,.45)':'rgba(255,107,107,.45)';g.fillRect(X(i)-bw/2,hm-padB-hh,bw,hh)}g.fillStyle='#64748B';g.font='10px sans-serif';g.textAlign='left';g.fillText('거래량',plotW+6,hm-padB-volH+10);
@@ -994,7 +999,7 @@ function drawChart(ch){
   const upL=n>1&&B[n-1].c>=B[n-2].c;tags.push({y:clamp(Y(lc),top,priceB),t:fmt(lc),c:'#0F172A',bg:upL?'#22D3A0':'#FF6B6B',main:true});
   spread(tags,top,priceB,17);
   g.font='11px sans-serif';g.textAlign='left';
-  ticks.forEach(v=>{const y=Y(v);if(y<top+4||y>priceB-2)return;g.strokeStyle='rgba(51,65,85,.45)';g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(plotW,Math.round(y)+.5);g.stroke();if(tags.some(t=>Math.abs(t.y-y)<13))return;g.fillStyle='#94A3B8';g.fillText(shortNum(v,A),plotW+6,y+4)});
+  ticks.forEach(v=>{const y=Y(v);if(y<top+4||y>priceB-2)return;g.strokeStyle='rgba(51,65,85,.28)';g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(plotW,Math.round(y)+.5);g.stroke();if(tags.some(t=>Math.abs(t.y-y)<13))return;g.fillStyle='#94A3B8';g.fillText(shortNum(v,A),plotW+6,y+4)});
   tags.forEach(t=>{g.font=(t.main?'bold ':'600 ')+'11px sans-serif';const tw=g.measureText(t.t).width+10;const x=Math.min(plotW+1,w-tw-2),wd=w-x-2;
     const fill=t.bg||(t.soft?'rgba(30,41,59,.95)':t.c);g.fillStyle=fill;roundRect(g,x,t.y-8,wd,16,4);g.fill();
     if(t.soft&&!t.bg){g.strokeStyle=t.c;g.globalAlpha=.8;roundRect(g,x+.5,t.y-7.5,wd-1,15,4);g.stroke();g.globalAlpha=1}
@@ -1062,14 +1067,14 @@ function drawSub(g,ch,o){
   const dirCol=d=>d>0?SUBC.up:d<0?SUBC.dn:'#64748B',dirTxt=d=>d>0?'상승 쪽':d<0?'하락 쪽':'중립';
   /* 맨 오른쪽(가장 최근) 봉 표시: 신호가 먼 과거 라벨과 겹치면 반대쪽에 */
   const lastBar=(arrY,d,mid,evX,evSide)=>{const L=n-1;if(L<a||L>=b||arrY==null)return;const x=X(L);markAt(g,x,arrY,dirCol(d));lastX=x;
-    if(evX!=null&&Math.abs(evX-x)<92)return;let sd=arrY<mid?1:-1;pill(dirTxt(d),x,arrY+sd*17,dirCol(d))};
+    };
   let y0=hm;
   /* ── RSI (선 1개, 30·70) ── */
   if(SUB.rsi){
-    const pt=y0,pT=pt+20,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);
+    const pt=y0,pT=pt+22,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);let evTxt=null;
     g.save();g.beginPath();g.rect(0,pt+1,plotW,rsiH-1);g.clip();
-    g.fillStyle='rgba(239,68,68,.07)';g.fillRect(0,Y(90),plotW,Y(70)-Y(90));
-    g.fillStyle='rgba(16,185,129,.10)';g.fillRect(0,Y(30),plotW,Y(10)-Y(30));
+    g.fillStyle='rgba(239,68,68,.05)';g.fillRect(0,Y(90),plotW,Y(70)-Y(90));
+    g.fillStyle='rgba(16,185,129,.07)';g.fillRect(0,Y(30),plotW,Y(10)-Y(30));
     hline(Y(70),'rgba(148,163,184,.6)',[4,4]);hline(Y(50),'rgba(148,163,184,.25)',[2,4]);hline(Y(30),SUBC.up,null,1.6);
     if(n<15){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('RSI 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
     else{
@@ -1077,20 +1082,20 @@ function drawSub(g,ch,o){
       const evs=[...E.rec.map(i=>[i,'rec']),...E.ob.map(i=>[i,'ob'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;let evX=null,evSide=0;
       evs.forEach(([i,t],k)=>{const col=t==='rec'?SUBC.up:SUBC.dn,x=X(i),y=Y(S.rsi[i]);
         if(k<evs.length-1)dot(x,y,col);
-        else{mark(x,y,col);pill(t==='rec'?'RSI 30 회복':'RSI 70 이탈',x,y<mid?y+17:y-17,col);guides.push([x,t==='rec'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)']);evX=x;evSide=y<mid?1:-1}});
+        else{mark(x,y,col);if(n-1-i<=20)evTxt=[t==='rec'?'30 회복':'70 이탈',col,n-1-i]}});
       lastBar(S.rsi[n-1]!=null?Y(S.rsi[n-1]):null,rsiDir(S,n-1),mid,evX,evSide);
       dots([[S.rsi,SUBC.rsi]],Y)}
     g.restore();
     g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#94A3B8';g.fillText('RSI 14',6,pt+14);
-    const rv=S.rsi[idx];if(rv!=null){const tw=g.measureText('RSI 14').width;g.fillStyle=SUBC.rsi;g.fillText(rv.toFixed(1),6+tw+7,pt+14)}
+    const rv=S.rsi[idx];if(rv!=null){const tw=g.measureText('RSI 14').width;g.fillStyle=SUBC.rsi;g.fillText(rv.toFixed(1),6+tw+7,pt+14);if(evTxt){const vw=g.measureText(rv.toFixed(1)).width,tx=`· ${evTxt[0]} ${evTxt[2]?evTxt[2]+'봉 전':'오늘'}`;g.fillStyle=evTxt[1];g.fillText(tx,6+tw+7+vw+8,pt+14)}}
     tag('70',Y(70),'#475569');tag('30',Y(30),SUBC.up);if(rv!=null&&Math.abs(Y(rv)-Y(70))>14&&Math.abs(Y(rv)-Y(30))>14)tag(rv.toFixed(0),Y(rv),SUBC.rsi);
     y0+=rsiH}
   /* ── MACD (MACD선 + 시그널선 + 히스토그램) ── */
   if(SUB.macd){
-    const pt=y0,pT=pt+20,pB=pt+macdH-6;div(pt);
-    g.font='bold 11px sans-serif';g.textAlign='left';let hx=6;g.fillStyle='#94A3B8';const t1='MACD 12 26 9';g.fillText(t1,hx,pt+14);hx+=g.measureText(t1).width+12;
+    const pt=y0,pT=pt+22,pB=pt+macdH-6;div(pt);let hx2=0;
+    g.font='bold 11px sans-serif';g.textAlign='left';let hx=6;g.fillStyle='#94A3B8';const t1='MACD';g.fillText(t1,hx,pt+14);hx+=g.measureText(t1).width+12;
     g.fillStyle=SUBC.macd;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('MACD',hx,pt+14);hx+=g.measureText('MACD').width+10;
-    g.fillStyle=SUBC.sig;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('시그널',hx,pt+14);
+    g.fillStyle=SUBC.sig;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('시그널',hx,pt+14);hx2=hx+g.measureText('시그널').width+10;
     if(n<34){g.fillStyle='#64748B';g.font='11px sans-serif';g.textAlign='center';g.fillText('MACD 계산에 필요한 봉이 부족해요',plotW/2,(pT+pB)/2+4)}
     else{
       let mn=0,mx=0;for(let i=a;i<b;i++)[S.macd[i],S.sig[i],S.hist[i]].forEach(v=>{if(v!=null){if(v<mn)mn=v;if(v>mx)mx=v}});
@@ -1101,21 +1106,18 @@ function drawSub(g,ch,o){
         g.fillStyle=hv>=0?(grow?'rgba(16,185,129,.55)':'rgba(16,185,129,.26)'):(grow?'rgba(239,68,68,.55)':'rgba(239,68,68,.26)');
         const y1=Y(hv),y2=Y(0);g.fillRect(X(i)-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)))}
       for(let i=Math.max(a,1);i<b;i++){const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];if(m0==null||m1==null||q0==null||q1==null)continue;
-        g.fillStyle=(m0+m1)<(q0+q1)?'rgba(239,68,68,.20)':'rgba(59,130,246,.20)';g.beginPath();g.moveTo(X(i-1),Y(m0));g.lineTo(X(i),Y(m1));g.lineTo(X(i),Y(q1));g.lineTo(X(i-1),Y(q0));g.closePath();g.fill()}
+        g.fillStyle=(m0+m1)<(q0+q1)?'rgba(239,68,68,.10)':'rgba(59,130,246,.10)';g.beginPath();g.moveTo(X(i-1),Y(m0));g.lineTo(X(i),Y(m1));g.lineTo(X(i),Y(q1));g.lineTo(X(i-1),Y(q0));g.closePath();g.fill()}
       path(S.sig,Y,SUBC.sig,2.2);path(S.macd,Y,SUBC.macd,2);
       const xp=i=>{const m0=S.macd[i-1],m1=S.macd[i],q0=S.sig[i-1],q1=S.sig[i];const d0=m0-q0,d1=m1-q1,t=d0/(d0-d1);return {x:X(i-1)+t*(X(i)-X(i-1)),y:Y(m0+t*(m1-m0))}};
       const mev=[...E.gc.map(i=>[i,'gc']),...E.dc.map(i=>[i,'dc'])].filter(e=>e[0]>=a&&e[0]<b).sort((p,q)=>p[0]-q[0]),mid=(pT+pB)/2;let evX=null,evSide=0;
       mev.forEach(([i,t],k)=>{const col=t==='gc'?SUBC.up:SUBC.dn,p=xp(i);
         if(k<mev.length-1)dot(p.x,p.y,col);
-        else{mark(p.x,p.y,col);pill(t==='gc'?'골든크로스':'데드크로스',p.x,p.y<mid?p.y+17:p.y-17,col);guides.push([p.x,t==='gc'?'rgba(16,185,129,.5)':'rgba(239,68,68,.45)']);evX=p.x;evSide=p.y<mid?1:-1}});
+        else{mark(p.x,p.y,col);if(n-1-i<=20){g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle=col;const k2=n-1-i;g.fillText(`· ${t==='gc'?'골든':'데드'}크로스 ${k2?k2+'봉 전':'오늘'}`,hx2,pt+14)}}});
       lastBar(S.macd[n-1]!=null&&S.sig[n-1]!=null?Y(S.macd[n-1]):null,macdDir(S,n-1),mid,evX,evSide);
       dots([[S.sig,SUBC.sig],[S.macd,SUBC.macd]],Y);
       g.restore();
       tag('0',Y(0),'#475569');const mv=S.macd[idx];if(mv!=null&&Math.abs(Y(mv)-Y(0))>14)tag(fmtM(mv),Y(mv),SUBC.macd)}
     y0+=macdH}
-  /* 같은 시점을 캔들과 이어 보여 주는 점선 (가장 최근 신호 + 맨 오른쪽 봉) */
-  if(lastX!=null)guides.push([lastX,'rgba(148,163,184,.4)']);
-  if(guides.length){g.save();g.setLineDash([3,4]);g.lineWidth=1;guides.forEach(([x,c])=>{g.strokeStyle=c;g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,y0);g.stroke()});g.restore()}
   return {S,E,idx,n,SUB};
 }
 function sigStrip(ch,info,isg){
@@ -1400,7 +1402,8 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('click',e=>{const b=e.target.closest('.cbox button');if(!b)return;const root=b.closest('.cbox');const ch=CHARTS[root.id];if(!ch)return;
   if(b.dataset.vpz!=null){const i=+b.dataset.vpz;ch.hlZone=ch.hlZone===i?null:i;drawChart(ch)}
   else if(b.dataset.tf){setTF(ch,b.dataset.tf);syncBtns(ch)}
-  else if(b.dataset.tg){CPREF[b.dataset.tg]=!CPREF[b.dataset.tg];store.set('mulin_chart_pref',CPREF);syncBtns(ch);drawChart(ch)}
+  else if(b.dataset.tg){CPREF[b.dataset.tg]=!CPREF[b.dataset.tg];store.set('mulin_chart_pref3',CPREF);syncBtns(ch);drawChart(ch)}
+  else if(b.dataset.preset){Object.assign(CPREF,b.dataset.preset==='full'?CP_FULL:CP_CLEAN);store.set('mulin_chart_pref3',CPREF);syncBtns(ch);drawChart(ch)}
   else if(b.dataset.cfs){root.classList.toggle('cfull');b.textContent=root.classList.contains('cfull')?'✕':'⤢';document.body.style.overflow=root.classList.contains('cfull')?'hidden':'';setTimeout(()=>drawChart(ch),30)}});
 function infoGrid(A,sym){const P=A.P;if(!P.length)return '';const b=P[P.length-1],f=A.fmt;const y=P.slice(-252);const fd=CTXD&&CTXD.fund&&CTXD.fund[sym]||{};
   const indN=fd.ind&&CTXD.indNames&&CTXD.indNames[fd.ind];const v=b.v>=1e8?(b.v/1e8).toFixed(1)+'억':b.v>=1e4?(b.v/1e4).toFixed(0)+'만':String(b.v);
