@@ -204,6 +204,10 @@ details>summary::-webkit-details-marker{display:none}
 .fcsel{width:100%;padding:10px;border:1px solid #C084FC;border-radius:10px;background:#fff;color:#0F172A;font-size:15px;font-weight:700}
 .fcpvh{font-weight:800;font-size:13.5px;margin:10px 0 2px;color:#0F172A}.fcpvr{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #E9D5FF;font-size:13.5px;color:#0F172A}.fcpvr span{font-weight:700;border-left:4px solid var(--c);padding-left:7px}.fcpvr small{color:#64748B;font-weight:600}.fcpvr b{font-size:15px}.fcpvr i{font-style:normal;font-weight:800;text-align:right}.fcpvr i.up{color:#059669}.fcpvr i.dn{color:#DC2626}
 .fct{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px;color:#0F172A}.fct th{font-size:11.5px;padding:4px 2px;border-bottom:2px solid #E2E8F0}.fct td{padding:6px 2px;border-bottom:1px solid #EDF1F6;text-align:center;font-weight:700}.fct td:first-child{color:#7E22CE}.fct small{display:block;font-size:10.5px;font-weight:800}.fct small.up{color:#059669}.fct small.dn{color:#DC2626}
+.fcbt{margin-top:12px;padding:10px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;color:#0F172A}
+.fcbtt{font-weight:800;font-size:13.5px;margin-bottom:6px}.fcbtt small{font-weight:600;color:#64748B;font-size:11.5px}
+.fcbr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid #E2E8F0;font-size:12.5px;color:#334155}.fcbr b{font-size:16px;color:#0F172A}.fcbr span b{font-size:inherit;color:inherit}.fcbr em{grid-column:1/3;font-style:normal;font-size:11px;color:#64748B}
+.fcbtv{margin-top:6px;padding:7px 9px;border-radius:9px;background:#EEF2FF;color:#3730A3;font-size:12.5px;font-weight:700}
 .fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1232,24 +1236,24 @@ function fcSignals(A,P,nw){const I=A.I,L=I?runNNL('L'+(A.data&&A.data.sym||'')+P
   let sw=0,ss=0;comp.forEach(c=>{if(c.v!=null){sw+=c.w;ss+=c.w*c.v}});
   const S=sw?ss/sw:0,rel=L?L.rel:A.nn?A.nn.rel:0.5;return {comp,S,cov:sw,L,rel}}
 /* 몬테카를로: 방향 기울기(S) + 과거 변동성 → 날짜별 가격대 */
-function fcSim(P,S,seedKey){const n=P.length,c=P.map(x=>x.c),last=c[n-1],lr=[];for(let i=1;i<n;i++)lr.push(Math.log(c[i]/c[i-1]));
+function fcSim(P,S,seedKey,o){const n=P.length,c=P.map(x=>x.c),last=c[n-1],lr=[];for(let i=1;i<n;i++)lr.push(Math.log(c[i]/c[i-1]));
   const s20=fcSD(lr.slice(-20)),s120=fcSD(lr.slice(-120)),sAll=fcSD(lr.slice(-500));
   const s0=clamp(0.5*s20+0.5*s120,0.006,0.12),sInf=clamp(0.5*s120+0.5*sAll,0.006,0.08);
   const yrs=Math.min(3,(n-1)/252),hist=n>260?Math.log(last/c[n-1-Math.round(yrs*252)])/yrs:0.06;
-  const muL=clamp(0.3*hist+0.7*0.06,-0.06,0.14),m1=S*0.22,T=504,N=1000;
+  const muL=clamp(0.3*hist+0.7*0.06,-0.06,0.14),m1=S*0.22,T=(o&&o.T)||504,N=(o&&o.N)||1000;
   const rng=mulberry32(fcHash(seedKey)),X=new Float64Array(N*T);
   for(let p=0;p<N;p++){const vm=Math.exp(0.22*gauss(rng));let x=0;
     for(let t=0;t<T;t++){const sg=(sInf+(s0-sInf)*Math.pow(0.5,t/60))*vm,mu=(muL+m1*Math.pow(0.5,t/150))/252;/* 중간값(중앙값)이 가는 방향 */
       let k=0;for(let j=0;j<5;j++){const u=gauss(rng);k+=u*u}const z=gauss(rng)/Math.sqrt(k/5)*0.7746;x+=mu+sg*z;X[p*T+t]=x}}
   const B=FCQ.map(()=>new Float64Array(T+1)),col=new Float64Array(N);B.forEach(b=>b[0]=last);
   for(let t=0;t<T;t++){for(let p=0;p<N;p++)col[p]=X[p*T+t];col.sort();FCQ.forEach((q,k)=>{B[k][t+1]=last*Math.exp(col[Math.min(N-1,Math.floor(q*N))])})}
-  const SC={};[252,504].forEach(H=>{const idx=[[],[],[]];for(let p=0;p<N;p++){const r=Math.exp(X[p*T+H-1]);idx[r>=1.10?0:r<=0.90?2:1].push(p)}
+  const SC={};[252,504].filter(H=>H<=T).forEach(H=>{const idx=[[],[],[]];for(let p=0;p<N;p++){const r=Math.exp(X[p*T+H-1]);idx[r>=1.10?0:r<=0.90?2:1].push(p)}
     SC[H]=idx.map(ps=>{const m=ps.length,path=new Float64Array(H+1);path[0]=last;
       if(m){const tmp=new Float64Array(m);for(let t=0;t<H;t++){for(let j=0;j<m;j++)tmp[j]=X[ps[j]*T+t];tmp.sort();path[t+1]=last*Math.exp(tmp[m>>1])}}else for(let t=1;t<=H;t++)path[t]=last;
       const ends=ps.map(q=>last*Math.exp(X[q*T+H-1])).sort((u,v)=>u-v);
       return {p:m/N,path,lo:m?ends[Math.floor(m*0.1)]:last,hi:m?ends[Math.min(m-1,Math.floor(m*0.9))]:last}})});
   const prob=(t,r)=>{let k=0;const L=Math.log(r);for(let p=0;p<N;p++)if(X[p*T+t-1]>L)k++;return k/N};
-  return {last,T,B,SC,s0,sInf,muL,m1,p1:{up:prob(252,1),hi:prob(252,1.3),lo:1-prob(252,0.7)},p2:{up:prob(504,1),hi:prob(504,1.3),lo:1-prob(504,0.7)}}}
+  return {last,T,B,SC,s0,sInf,muL,m1,p1:{up:prob(Math.min(252,T),1),hi:prob(Math.min(252,T),1.3),lo:1-prob(Math.min(252,T),0.7)},p2:{up:prob(Math.min(504,T),1),hi:prob(Math.min(504,T),1.3),lo:1-prob(Math.min(504,T),0.7)}}}
 function fcDate(P,t){const d=new Date(P[P.length-1].d+'T00:00:00');d.setDate(d.getDate()+Math.ceil(t*365/252));return d}
 const fcYM=d=>String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0');
 const fcYMD=d=>`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
@@ -1266,6 +1270,31 @@ function fcCompute(st){const sg=fcSignals(st.A,st.P,st.nw);const key=st.sym+'|'+
 function fcLabel(S){return S>=0.35?'뚜렷한 상승 쪽':S>=0.12?'완만한 상승 쪽':S>-0.12?'방향이 뚜렷하지 않음':S>-0.35?'완만한 하락 쪽':'뚜렷한 하락 쪽'}
 const FCK=[{n:'오르는 흐름',e:'📈',c:'#10B981',d:'지금보다 10% 넘게 오름'},{n:'제자리 걸음',e:'➡️',c:'#CA8A04',d:'±10% 안에서 오르내림'},{n:'내리는 흐름',e:'📉',c:'#EF4444',d:'지금보다 10% 넘게 내림'}];
 const FCM=[63,126,252,378,504],FCML={63:'3개월 뒤',126:'6개월 뒤',252:'1년 뒤',378:'1년 6개월 뒤',504:'2년 뒤'};
+const FCBT={};
+async function fcBtRun(st){const P=st.P,n=P.length;let e=st.root.querySelector('.fcbt');if(!e)return;
+  const H=n>=130+252+42?252:n>=130+126+21?126:0;
+  if(!H){e.innerHTML='<div class="hint">과거 가격이 약 1년 반 이상 쌓여야 검증할 수 있어요.</div>';return}
+  const key=st.sym+'|'+n+'|'+P[n-1].c+'|'+H;let r=FCBT[key];
+  if(!r){e.innerHTML='<div class="load" style="padding:10px"><div class="spin"></div>과거 시점에 적용해 보는 중…</div>';
+    const last0=n-1-H,first=130,span=last0-first,cnt=Math.max(1,Math.min(14,Math.floor(span/10)+1)),res=[];
+    for(let k=0;k<cnt;k++){const i=cnt>1?Math.round(last0-k*(span/(cnt-1))):last0;
+      await new Promise(q=>setTimeout(q,0));if(!st.root.isConnected)return;
+      const fc=fcSim(P.slice(0,i+1),0,'bt'+st.sym+i,{N:400,T:H}),b=fc.B;
+      res.push({l:P[i].c,a:P[i+H].c,lo:b[1][H],hi:b[5][H],q1:b[2][H],q3:b[4][H],med:b[3][H]})}
+    r=FCBT[key]={H,res}}
+  e=st.root.querySelector('.fcbt');if(!e)return;
+  const R2=r.res,m=R2.length,pc=k=>Math.round(k/m*100);
+  const in80=R2.filter(x=>x.a>=x.lo&&x.a<=x.hi).length,in50=R2.filter(x=>x.a>=x.q1&&x.a<=x.q3).length,dir=R2.filter(x=>(x.med>=x.l)===(x.a>=x.l)).length,up=R2.filter(x=>x.a>=x.l).length;
+  const err=Math.round(R2.reduce((u,x)=>u+Math.abs(x.a/x.med-1),0)/m*100);
+  const p80=pc(in80);const vd=p80>=70&&p80<=92?'예상 범위 폭은 이 종목에서 대체로 믿을 만했어요.':p80<70?'이 종목은 실제 움직임이 예상 범위보다 컸어요. 범위를 넉넉하게 봐 주세요.':'범위가 다소 넓게 잡히는 편이었어요.';
+  const hz=r.H===252?'1년':'6개월';
+  e.innerHTML=`<div class="fcbtt">🧪 이 종목에 이 방식을 과거에 적용했다면? <small>(${hz} 앞 예측을 ${m}번 시험)</small></div>
+  <div class="fcbr"><span>예상 <b>80% 범위</b> 안에 실제 가격이 들어온 비율</span><b>${p80}%</b><em>이상적 80%</em></div>
+  <div class="fcbr"><span>예상 <b>50% 범위</b> 안에 들어온 비율</span><b>${pc(in50)}%</b><em>이상적 50%</em></div>
+  <div class="fcbr"><span>오를지·내릴지 <b>방향</b>을 맞힌 비율</span><b>${pc(dir)}%</b><em>그 기간 실제로 오른 비율 ${pc(up)}%</em></div>
+  <div class="fcbr"><span>중간 예상과 실제 가격의 평균 차이</span><b>±${err}%</b><em></em></div>
+  <div class="fcbtv">${vd}</div>
+  <div class="hint" style="margin-top:6px">※ 신경망·뉴스는 과거 시점을 그대로 재현할 수 없어서 빼고, 가격 흐름·변동성 엔진만 시험했어요. 시험 구간이 서로 겹쳐 실제 독립 시험 수는 더 적고, 지난 성적이 앞날을 보장하지 않아요.</div>`}
 function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,cls=S>=0.12?'up':S<=-0.12?'dn':'warn',H=st.H,sc=fc.SC[H],hl=H===252?'1년':'2년';
   const top=sc.reduce((m,x,i)=>x.p>sc[m].p?i:m,0),b=fc.B;
   const bars=sig.comp.map(c=>c.v==null?`<div class="fcw off"><span>${c.lab}</span><div class="fcb0"></div><b>-</b><em>${esc(c.note)}</em></div>`:
@@ -1291,6 +1320,7 @@ function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,c
   <div class="fcpick"><div class="fcnh">📅 원하는 달의 예상 가격 보기</div><select class="fcsel"><option value="">달을 선택하세요 (예: ${fcYM(fcDate(st.P,126*(H===252?1:3)/1))})</option>${months.map(m=>`<option value="${m.t}"${st.selT===m.t?' selected':''}>${m.lab}</option>`).join('')}</select><div class="fcpv"></div></div>
   <div class="fcnh" style="margin-top:12px">흐름별로 자세히 보기 <span class="mut">(숫자는 ${hl} 뒤 기준 확률)</span></div>
   ${cards}
+  <div class="fcbt"></div>
   <details class="fcdt"><summary>📋 월별 가격표 전체 보기</summary>${tbl}</details>
   <details class="fcdt"><summary>🧩 AI가 본 근거 보기 (신경망·책 규칙·지표·뉴스)</summary><div class="fcwh"><div class="fcnh">가운데 기준 오른쪽=상승, 왼쪽=하락</div>${bars}
    <div class="hint" style="margin-top:6px">위 점수들을 가중 평균한 것이 종합 점수예요. 신경망 믿음도(과거 검증): <b>${rel}</b> · 변동성은 최근 ${Math.round(fc.s0*1000)/10}%/일 → 장기 ${Math.round(fc.sInf*1000)/10}%/일로 돌아온다고 가정했어요.</div></div>${news}</details>
@@ -1300,7 +1330,7 @@ function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,c
   root.querySelectorAll('.fctab button').forEach(bt=>bt.addEventListener('click',()=>{st.H=+bt.dataset.h;st.cross=-1;st.selT=null;fcRender(st)}));
   const at=e=>{const r=cv.getBoundingClientRect();st.cross=e.clientX-r.left;fcDraw(st)};
   cv.addEventListener('pointerdown',e=>{at(e)});cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)at(e)});
-  fcDraw(st)}
+  fcDraw(st);fcBtRun(st)}
 function fcDraw(st){const cv=st.cv;if(!cv||!cv.isConnected)return;const {A,P,fc}=st,last=fc.last,n=P.length,f=A.fmt,TH=st.H,sc=fc.SC[TH];
   const W=Math.max(260,cv.parentElement.clientWidth),Ht=Math.round(clamp(W*0.95,320,400)),dpr=window.devicePixelRatio||1;
   cv.style.width=W+'px';cv.style.height=Ht+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(Ht*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Ht);
