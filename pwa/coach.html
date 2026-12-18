@@ -188,6 +188,18 @@ details>summary::-webkit-details-marker{display:none}
 .fcwh{margin-top:8px}.fcnh{font-size:13px;font-weight:800;margin:4px 0 6px}
 .fcw{display:grid;grid-template-columns:1fr 70px 34px;gap:2px 8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcw>span{grid-column:1/4}.fcw>em{grid-column:1/4;font-style:normal;font-size:11px;color:var(--mut);line-height:1.35}.fcw.off{opacity:.55}
 .fcw .fcb0{grid-column:1/3;position:relative;height:8px;background:#1E293B;border-radius:6px}.fcw .fcb0:after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#64748B}.fcw .fcb0 i{position:absolute;top:0;bottom:0;border-radius:6px}.fcw .fcb0 i.u{background:var(--up)}.fcw .fcb0 i.d{background:var(--dn)}.fcw b{grid-column:3;text-align:right;font-size:13px}
+.fcard{background:#fff;color:#0F172A;border-color:rgba(147,51,234,.5)}.fcard .mut,.fcard .hint{color:#64748B}.fcm{color:#334155!important}
+.fcard .fctab button{background:#F1F5F9;border-color:#E2E8F0;color:#334155}.fcard .fctab button.on{background:#A855F7;border-color:#A855F7;color:#fff}
+.fcard .fcwrap{background:#fff;border:1px solid #E2E8F0;border-radius:12px}.fctip{color:#475569!important;font-size:12px!important}
+.fcpb{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:10px}.fcpb div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12.5px;min-width:0}
+.fcpl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:#475569;margin:5px 2px}.fcpl i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.fck{margin-top:10px;padding:10px;border:1.5px solid var(--c);border-radius:12px;background:#fff}
+.fckh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:14.5px;color:#0F172A}.fckh small{display:block;font-weight:600;font-size:11.5px;color:#64748B}.fckh b{font-size:26px;color:var(--c)}
+.fck canvas{display:block;margin:6px 0;border-radius:8px}
+.fckt{font-size:12.5px;color:#334155;margin-bottom:4px}
+.fckr{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #EDF1F6;font-size:13px}.fckr span{font-weight:700;color:#0F172A}.fckr small{display:block;font-weight:500;font-size:10.5px;color:#64748B}.fckr b{color:#0F172A}.fckr i{font-style:normal;font-weight:800;text-align:right}.fckr i.up{color:#059669}.fckr i.dn{color:#DC2626}
+.fcdt{margin-top:12px;border-top:1px solid #E2E8F0;padding-top:8px}.fcdt summary{font-weight:800;font-size:13px;color:#334155;cursor:pointer}
+.fcdt .fcw{border-top-color:#E2E8F0}.fcdt .fcb0{background:#E2E8F0!important}.fcdt .fcni{border-top-color:#E2E8F0}
 .fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
 .cwrap{position:relative;border-radius:10px;overflow:hidden}.cwrap canvas{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1227,8 +1239,13 @@ function fcSim(P,S,seedKey){const n=P.length,c=P.map(x=>x.c),last=c[n-1],lr=[];f
       let k=0;for(let j=0;j<5;j++){const u=gauss(rng);k+=u*u}const z=gauss(rng)/Math.sqrt(k/5)*0.7746;x+=mu+sg*z;X[p*T+t]=x}}
   const B=FCQ.map(()=>new Float64Array(T+1)),col=new Float64Array(N);B.forEach(b=>b[0]=last);
   for(let t=0;t<T;t++){for(let p=0;p<N;p++)col[p]=X[p*T+t];col.sort();FCQ.forEach((q,k)=>{B[k][t+1]=last*Math.exp(col[Math.min(N-1,Math.floor(q*N))])})}
+  const SC={};[252,504].forEach(H=>{const idx=[[],[],[]];for(let p=0;p<N;p++){const r=Math.exp(X[p*T+H-1]);idx[r>=1.10?0:r<=0.90?2:1].push(p)}
+    SC[H]=idx.map(ps=>{const m=ps.length,path=new Float64Array(H+1);path[0]=last;
+      if(m){const tmp=new Float64Array(m);for(let t=0;t<H;t++){for(let j=0;j<m;j++)tmp[j]=X[ps[j]*T+t];tmp.sort();path[t+1]=last*Math.exp(tmp[m>>1])}}else for(let t=1;t<=H;t++)path[t]=last;
+      const ends=ps.map(q=>last*Math.exp(X[q*T+H-1])).sort((u,v)=>u-v);
+      return {p:m/N,path,lo:m?ends[Math.floor(m*0.1)]:last,hi:m?ends[Math.min(m-1,Math.floor(m*0.9))]:last}})});
   const prob=(t,r)=>{let k=0;const L=Math.log(r);for(let p=0;p<N;p++)if(X[p*T+t-1]>L)k++;return k/N};
-  return {last,T,B,s0,sInf,muL,m1,p1:{up:prob(252,1),hi:prob(252,1.3),lo:1-prob(252,0.7)},p2:{up:prob(504,1),hi:prob(504,1.3),lo:1-prob(504,0.7)}}}
+  return {last,T,B,SC,s0,sInf,muL,m1,p1:{up:prob(252,1),hi:prob(252,1.3),lo:1-prob(252,0.7)},p2:{up:prob(504,1),hi:prob(504,1.3),lo:1-prob(504,0.7)}}}
 function fcDate(P,t){const d=new Date(P[P.length-1].d+'T00:00:00');d.setDate(d.getDate()+Math.ceil(t*365/252));return d}
 const fcYM=d=>String(d.getFullYear()).slice(2)+'.'+String(d.getMonth()+1).padStart(2,'0');
 const fcYMD=d=>`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
@@ -1243,68 +1260,90 @@ async function mountForecast(id,A,sym,name){const root=document.getElementById('
 function fcCompute(st){const sg=fcSignals(st.A,st.P,st.nw);const key=st.sym+'|'+st.P.length+'|'+st.P[st.P.length-1].c+'|'+sg.S.toFixed(3);
   st.sig=sg;st.fc=FCC[key]||(FCC[key]=fcSim(st.P,sg.S,key))}
 function fcLabel(S){return S>=0.35?'뚜렷한 상승 쪽':S>=0.12?'완만한 상승 쪽':S>-0.12?'방향이 뚜렷하지 않음':S>-0.35?'완만한 하락 쪽':'뚜렷한 하락 쪽'}
-function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,b=fc.B,last=fc.last,S=sig.S,cls=S>=0.12?'up':S<=-0.12?'dn':'warn';
-  const one=(lab,c,k)=>`<div class="fcs ${c}"><small>${lab}</small><div><span>1년 뒤</span><b>${f(b[k][252])}</b><i class="${b[k][252]>=last?'up':'dn'}">${pct(b[k][252]/last-1,0)}</i></div><div><span>2년 뒤</span><b>${f(b[k][504])}</b><i class="${b[k][504]>=last?'up':'dn'}">${pct(b[k][504]/last-1,0)}</i></div></div>`;
+const FCK=[{n:'오르는 흐름',e:'📈',c:'#10B981',d:'지금보다 10% 넘게 오름'},{n:'제자리 걸음',e:'➡️',c:'#CA8A04',d:'±10% 안에서 오르내림'},{n:'내리는 흐름',e:'📉',c:'#EF4444',d:'지금보다 10% 넘게 내림'}];
+const FCM=[63,126,252,378,504],FCML={63:'3개월 뒤',126:'6개월 뒤',252:'1년 뒤',378:'1년 6개월 뒤',504:'2년 뒤'};
+function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,cls=S>=0.12?'up':S<=-0.12?'dn':'warn',H=st.H,sc=fc.SC[H],hl=H===252?'1년':'2년';
+  const top=sc.reduce((m,x,i)=>x.p>sc[m].p?i:m,0),b=fc.B;
   const bars=sig.comp.map(c=>c.v==null?`<div class="fcw off"><span>${c.lab}</span><div class="fcb0"></div><b>-</b><em>${esc(c.note)}</em></div>`:
     `<div class="fcw"><span>${c.lab}</span><div class="fcb0"><i class="${c.v>=0?'u':'d'}" style="${c.v>=0?'left:50%':'right:50%'};width:${Math.abs(c.v)*50}%"></i></div><b class="${c.v>=0.08?'up':c.v<=-0.08?'dn':'mut'}">${c.v>=0?'+':''}${Math.round(c.v*100)}</b><em>${esc(c.note)}</em></div>`).join('');
   const news=nw&&nw.items&&nw.items.length?`<div class="fcn"><div class="fcnh">📰 반영한 최근 뉴스 <span class="mut">(제목 키워드로 자동 분류)</span></div>${nw.items.slice(0,4).map(x=>`<div class="fcni"><span class="bkt ${x.sg>0?'up':x.sg<0?'dn':'warn'}">${x.sg>0?'호재':x.sg<0?'악재':'중립'}</span>${esc(x.title)}</div>`).join('')}</div>`:'';
   const rel=sig.rel>=0.85?'꽤 맞았던 편':sig.rel>=0.55?'보통':'약한 편';
-  root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 2년 예상 흐름</b><span class="fcbd">보라색 네모칸 = 예상</span></div>
-  <div class="fcsum">종합 판단 <b class="${cls}">${fcLabel(S)}</b> <span class="mut">(점수 ${S>=0?'+':''}${Math.round(S*100)})</span><br>
-   <span class="fcm">2년 뒤 중간 시나리오 <b>${f(b[3][504])}</b> <i class="${b[3][504]>=last?'up':'dn'}">${pct(b[3][504]/last-1,0)}</i> · 10명 중 8명이 들어갈 범위 <b>${f(b[1][504])} ~ ${f(b[5][504])}</b></span></div>
-  <div class="fctab"><button type="button" data-h="252"${st.H===252?' class="on"':''}>1년</button><button type="button" data-h="504"${st.H===504?' class="on"':''}>2년</button><span class="fctip">차트를 누르거나 끌어서 날짜별 예상 보기</span></div>
-  <div class="fcwrap"><canvas></canvas></div>
-  <div class="fcleg"><span><i style="background:#FACC15"></i>중간값</span><span><i style="background:rgba(168,85,247,.55)"></i>50% 범위</span><span><i style="background:rgba(168,85,247,.22)"></i>80% 범위</span><span><i class="dsh" style="border-color:#34D399"></i>낙관</span><span><i class="dsh" style="border-color:#F87171"></i>비관</span></div>
-  <div class="fcsc">${one('📈 낙관 (상위 10%)','g',5)}${one('🎯 기본 (중간)','m',3)}${one('📉 비관 (하위 10%)','r',1)}</div>
-  <div class="fcpr"><div><small>2년 뒤 지금보다 높을 확률</small><b class="${fc.p2.up>=0.5?'up':'dn'}">${Math.round(fc.p2.up*100)}%</b></div><div><small>+30% 이상 오를 확률</small><b class="up">${Math.round(fc.p2.hi*100)}%</b></div><div><small>-30% 이상 내릴 확률</small><b class="dn">${Math.round(fc.p2.lo*100)}%</b></div></div>
-  <div class="fcwh"><div class="fcnh">🧩 어떤 정보를 봤나 <span class="mut">(가운데 기준 오른쪽=상승, 왼쪽=하락)</span></div>${bars}
-   <div class="hint" style="margin-top:6px">위 점수들을 가중 평균한 것이 종합 점수예요. 신경망 믿음도(과거 검증): <b>${rel}</b> · 변동성은 최근 ${Math.round(fc.s0*1000)/10}%/일 → 장기 ${Math.round(fc.sInf*1000)/10}%/일로 돌아온다고 가정했어요.</div></div>
-  ${news}
-  <div class="hint" style="margin-top:8px">⚠ 2년 뒤 가격은 누구도 맞힐 수 없어요. 이 차트는 신경망·책 규칙·지표·뉴스가 가리키는 <b>방향 기울기</b>에 과거 변동성을 얹어 1,000번 시뮬레이션한 <b>가능성의 범위</b>예요. 먼 미래일수록 범위가 넓어지는 게 정상이며 투자 권유가 아닙니다.</div>`;
-  const cv=root.querySelector('canvas');st.cv=cv;
+  const pc=x=>{const v=Math.round(x*100);return x>0&&v===0?'<1':v};
+  const cards=sc.map((x,k)=>{const K=FCK[k],ms=FCM.filter(t=>t<=H);
+    if(x.p<0.005)return `<div class="fck" style="--c:${K.c}"><div class="fckh"><span>${K.e} ${K.n}</span><b>거의 없음 (0%)</b></div><div class="hint">시뮬레이션 1,000번 중 이 흐름으로 간 경우가 거의 없었어요.</div></div>`;
+    const rows=ms.map(t=>{const v=x.path[t];return `<div class="fckr"><span>${FCML[t]}<small>${fcYMD(fcDate(st.P,t))}</small></span><b>${f(v)}</b><i class="${v>=last?'up':'dn'}">${pct(v/last-1,0)}</i></div>`}).join('');
+    return `<div class="fck" style="--c:${K.c}"><div class="fckh"><span>${K.e} ${K.n}<small>${K.d}</small></span><b>${pc(x.p)}%</b></div><canvas data-k="${k}"></canvas>
+      <div class="fckt">${hl} 뒤 가격대 <b>${f(x.lo)} ~ ${f(x.hi)}</b> <span class="mut">(이 흐름 안에서 중간 80%)</span></div><div class="fckrs">${rows}</div></div>`}).join('');
+  const seg=sc.map((x,k)=>x.p>=0.005?`<div style="flex:${x.p};background:${FCK[k].c}"><span>${pc(x.p)}%</span></div>`:'').join('');
+  root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 예상 흐름</b><span class="fcbd">보라색 네모칸 = 예상</span></div>
+  <div class="fcsum">AI 종합 판단 <b class="${cls}">${fcLabel(S)}</b> <span class="mut">(점수 ${S>=0?'+':''}${Math.round(S*100)})</span><br>
+   <span class="fcm">${hl} 안에 가장 가능성이 높은 흐름은 <b style="color:${FCK[top].c}">${FCK[top].n} ${pc(sc[top].p)}%</b> 예요. 아래에서 흐름별 <b>가격</b>과 <b>시점별 금액</b>을 확인하세요.</span></div>
+  <div class="fctab"><button type="button" data-h="252"${H===252?' class="on"':''}>1년</button><button type="button" data-h="504"${H===504?' class="on"':''}>2년</button><span class="fctip">차트를 누르면 그 날짜의 예상 가격이 나와요</span></div>
+  <div class="fcwrap"><canvas class="fcmain"></canvas></div>
+  <div class="fcpb">${seg}</div><div class="fcpl">${FCK.map((K,k)=>`<span><i style="background:${K.c}"></i>${K.n}</span>`).join('')}</div>
+  <div class="fcnh" style="margin-top:12px">흐름별로 자세히 보기 <span class="mut">(숫자는 ${hl} 뒤 기준 확률)</span></div>
+  ${cards}
+  <details class="fcdt"><summary>🧩 AI가 본 근거 보기 (신경망·책 규칙·지표·뉴스)</summary><div class="fcwh"><div class="fcnh">가운데 기준 오른쪽=상승, 왼쪽=하락</div>${bars}
+   <div class="hint" style="margin-top:6px">위 점수들을 가중 평균한 것이 종합 점수예요. 신경망 믿음도(과거 검증): <b>${rel}</b> · 변동성은 최근 ${Math.round(fc.s0*1000)/10}%/일 → 장기 ${Math.round(fc.sInf*1000)/10}%/일로 돌아온다고 가정했어요.</div></div>${news}</details>
+  <div class="hint" style="margin-top:8px">⚠ 미래 가격은 누구도 맞힐 수 없어요. 이 차트는 신경망·책 규칙·지표·뉴스가 가리키는 <b>방향</b>에 과거 변동성을 얹어 1,000번 시뮬레이션한 결과를 흐름별로 나눈 <b>가능성</b>이에요. 각 선은 그 흐름에 속한 경우들의 중간 경로이며 투자 권유가 아닙니다.</div>`;
+  st.cv=root.querySelector('canvas.fcmain');const cv=st.cv;
   root.querySelectorAll('.fctab button').forEach(bt=>bt.addEventListener('click',()=>{st.H=+bt.dataset.h;st.cross=-1;fcRender(st)}));
   const at=e=>{const r=cv.getBoundingClientRect();st.cross=e.clientX-r.left;fcDraw(st)};
   cv.addEventListener('pointerdown',e=>{at(e)});cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)at(e)});
   fcDraw(st)}
-function fcDraw(st){const cv=st.cv;if(!cv||!cv.isConnected)return;const {A,P,fc}=st,b=fc.B,last=fc.last,n=P.length,f=A.fmt,TH=st.H;
-  const W=Math.max(260,cv.parentElement.clientWidth),Ht=Math.round(clamp(W*0.9,300,380)),dpr=window.devicePixelRatio||1;
+function fcDraw(st){const cv=st.cv;if(!cv||!cv.isConnected)return;const {A,P,fc}=st,last=fc.last,n=P.length,f=A.fmt,TH=st.H,sc=fc.SC[TH];
+  const W=Math.max(260,cv.parentElement.clientWidth),Ht=Math.round(clamp(W*0.95,320,400)),dpr=window.devicePixelRatio||1;
   cv.style.width=W+'px';cv.style.height=Ht+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(Ht*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Ht);
-  const padL=6,padR=64,padT=34,padB=24,pw=W-padL-padR,ph=Ht-padT-padB,Hn=Math.min(n,150),hw=pw*(TH===252?0.30:0.24),x0=padL+hw,fw=pw-hw;
-  const hs=P.slice(n-Hn);let lo=Infinity,hi=-Infinity;hs.forEach(x=>{lo=Math.min(lo,x.l||x.c);hi=Math.max(hi,x.h||x.c)});lo=Math.min(lo,b[0][TH]*0.98);for(let t=0;t<=TH;t++){lo=Math.min(lo,b[0][t]);hi=Math.max(hi,b[6][t])}
-  const yl=Math.log(lo*0.93),yh=Math.log(hi*1.06),Y=v=>padT+(yh-Math.log(v))/(yh-yl)*ph,XH=i=>padL+i/(Hn-1)*hw,XF=t=>x0+t/TH*fw;
+  g.fillStyle='#fff';g.fillRect(0,0,W,Ht);
+  const padL=6,padR=78,padT=34,padB=24,pw=W-padL-padR,ph=Ht-padT-padB,Hn=Math.min(n,120),hw=pw*(TH===252?0.28:0.22),x0=padL+hw,fw=pw-hw;
+  const hs=P.slice(n-Hn);let lo=Infinity,hi=-Infinity;hs.forEach(x=>{lo=Math.min(lo,x.l||x.c);hi=Math.max(hi,x.h||x.c)});
+  sc.forEach(x=>{if(x.p<0.005)return;for(let t=0;t<=TH;t+=4){lo=Math.min(lo,x.path[t]);hi=Math.max(hi,x.path[t])}lo=Math.min(lo,x.path[TH]);hi=Math.max(hi,x.path[TH])});
+  const yl=Math.log(lo*0.95),yh=Math.log(hi*1.05),Y=v=>padT+(yh-Math.log(v))/(yh-yl)*ph,XH=i=>padL+i/(Hn-1)*hw,XF=t=>x0+t/TH*fw;
   g.font='11px sans-serif';g.textBaseline='alphabetic';
-  /* 예상 구간 네모칸 */
-  const bx=x0,by=padT-6,bw=fw+padR-6,bh=ph+12;roundRect(g,bx,by,bw,bh,10);g.fillStyle='rgba(168,85,247,.10)';g.fill();g.setLineDash([6,4]);g.strokeStyle='rgba(192,132,252,.9)';g.lineWidth=1.6;g.stroke();g.setLineDash([]);g.lineWidth=1;
-  /* 가격 눈금 */
-  g.fillStyle='#64748B';g.textAlign='left';g.strokeStyle='rgba(51,65,85,.55)';for(let k=0;k<=4;k++){const v=Math.exp(yl+(yh-yl)*k/4),y=Y(v);g.beginPath();g.moveTo(padL,Math.round(y)+.5);g.lineTo(W-padR+2,Math.round(y)+.5);g.stroke();g.fillText(shortNum(v,A),W-padR+6,y+4)}
-  /* 반년 눈금 */
-  g.textAlign='center';for(let m=126;m<=TH;m+=126){const x=XF(m);g.strokeStyle='rgba(192,132,252,.28)';g.setLineDash([2,4]);g.beginPath();g.moveTo(x,by+22);g.lineTo(x,padT+ph);g.stroke();g.setLineDash([]);g.fillStyle='#A78BFA';g.fillText(fcYM(fcDate(P,m)),x,Ht-8)}
+  const bx=x0,by=padT-6,bw=fw+padR-6,bh=ph+12;roundRect(g,bx,by,bw,bh,10);g.fillStyle='rgba(168,85,247,.07)';g.fill();g.setLineDash([6,4]);g.strokeStyle='rgba(147,51,234,.75)';g.lineWidth=1.6;g.stroke();g.setLineDash([]);g.lineWidth=1;
+  /* 이 종목의 현재 가격 수평선 + 가격 눈금 */
+  const tags=sc.map((x,k)=>x.p<0.005?null:{y:Y(x.path[TH]),k,v:x.path[TH],p:x.p}).filter(Boolean).sort((u,v)=>u.y-v.y);
+  for(let i=1;i<tags.length;i++)if(tags[i].y-tags[i-1].y<30)tags[i].y=tags[i-1].y+30;
+  g.textAlign='left';for(let k=0;k<=4;k++){const v=Math.exp(yl+(yh-yl)*k/4),y=Y(v);g.strokeStyle='#EDF1F6';g.beginPath();g.moveTo(padL,Math.round(y)+.5);g.lineTo(W-padR+2,Math.round(y)+.5);g.stroke();if(tags.some(t=>Math.abs(t.y-y)<17))continue;g.fillStyle='#64748B';g.fillText(shortNum(v,A),W-padR+6,y+4)}
+  g.strokeStyle='rgba(100,116,139,.6)';g.setLineDash([4,4]);g.beginPath();g.moveTo(padL,Y(last));g.lineTo(W-padR,Y(last));g.stroke();g.setLineDash([]);
+  g.textAlign='center';g.font='10.5px sans-serif';for(let m=TH===252?63:126;m<=TH;m+=(TH===252?63:126)){const x=XF(m);g.strokeStyle='rgba(147,51,234,.22)';g.setLineDash([2,4]);g.beginPath();g.moveTo(x,by+26);g.lineTo(x,padT+ph);g.stroke();g.setLineDash([]);g.fillStyle='#7E22CE';g.fillText(fcYM(fcDate(P,m)),x,Ht-8)}
   g.fillStyle='#64748B';g.fillText(fcYM(new Date(P[n-Hn].d+'T00:00:00')),padL+16,Ht-8);g.fillText('오늘',x0,Ht-8);
   /* 지난 가격 */
-  const hg=g.createLinearGradient(0,padT,0,padT+ph);hg.addColorStop(0,'rgba(56,189,248,.22)');hg.addColorStop(1,'rgba(56,189,248,0)');
+  const hg=g.createLinearGradient(0,padT,0,padT+ph);hg.addColorStop(0,'rgba(37,99,235,.18)');hg.addColorStop(1,'rgba(37,99,235,0)');
   g.beginPath();hs.forEach((x,i)=>{i?g.lineTo(XH(i),Y(x.c)):g.moveTo(XH(i),Y(x.c))});g.lineTo(x0,padT+ph);g.lineTo(padL,padT+ph);g.closePath();g.fillStyle=hg;g.fill();
-  g.beginPath();hs.forEach((x,i)=>{i?g.lineTo(XH(i),Y(x.c)):g.moveTo(XH(i),Y(x.c))});g.strokeStyle='#38BDF8';g.lineWidth=2;g.lineJoin='round';g.stroke();g.lineWidth=1;
-  /* 범위 띠 */
-  const band=(a,c,col)=>{g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(b[c][t])):g.moveTo(XF(t),Y(b[c][t]))}for(let t=TH;t>=0;t--)g.lineTo(XF(t),Y(b[a][t]));g.closePath();g.fillStyle=col;g.fill()};
-  band(0,6,'rgba(168,85,247,.10)');band(1,5,'rgba(168,85,247,.20)');band(2,4,'rgba(168,85,247,.38)');
-  const ln=(k,col,lw,dash)=>{g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(b[k][t])):g.moveTo(XF(t),Y(b[k][t]))}g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);g.lineWidth=1};
-  ln(5,'#34D399',1.4,[5,4]);ln(1,'#F87171',1.4,[5,4]);ln(3,'#FACC15',2.6);
-  /* 오늘 표시 */
-  g.strokeStyle='rgba(226,232,240,.7)';g.setLineDash([3,3]);g.beginPath();g.moveTo(x0,by);g.lineTo(x0,padT+ph);g.stroke();g.setLineDash([]);
-  g.fillStyle='#F8FAFC';g.beginPath();g.arc(x0,Y(last),4.5,0,7);g.fill();g.fillStyle='#38BDF8';g.beginPath();g.arc(x0,Y(last),2.6,0,7);g.fill();
-  /* 머리표 */
-  const tt=TH===252?'🔮 AI 예상 구간 · 1년':'🔮 AI 예상 구간 · 2년';g.font='bold 11.5px sans-serif';const tw=g.measureText(tt).width+16;roundRect(g,x0+8,by+6,tw,20,10);g.fillStyle=FCV;g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(tt,x0+16,by+20);
-  /* 끝 가격표 */
-  const tags=[[5,'#10B981','낙관'],[3,'#CA8A04','중간'],[1,'#EF4444','비관']].map(([k,c,l])=>({y:Y(b[k][TH]),k,c,l}));
-  for(let i=1;i<3;i++)if(tags[i].y-tags[i-1].y<26)tags[i].y=tags[i-1].y+26;
-  g.font='bold 10px sans-serif';tags.forEach(o=>{const v=b[o.k][TH],txt=`${o.l} ${pct(v/last-1,0)}`;roundRect(g,W-padR+1,o.y-9,padR-3,18,5);g.fillStyle=o.c;g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(txt,W-padR+1+(padR-3)/2,o.y+3.5)});
-  /* 십자선 + 날짜별 예상 */
+  g.beginPath();hs.forEach((x,i)=>{i?g.lineTo(XH(i),Y(x.c)):g.moveTo(XH(i),Y(x.c))});g.strokeStyle='#2563EB';g.lineWidth=2;g.lineJoin='round';g.stroke();g.lineWidth=1;
+  /* 흐름별 예상선 (확률 높을수록 굵게) */
+  [2,1,0].forEach(k=>{const x=sc[k];if(x.p<0.005)return;g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(x.path[t])):g.moveTo(XF(t),Y(x.path[t]))}g.strokeStyle=FCK[k].c;g.lineWidth=1.8+x.p*3;g.lineJoin='round';g.stroke();g.lineWidth=1;
+    [63,126,252,378,504].filter(t=>t<=TH).forEach(t=>{g.fillStyle='#fff';g.beginPath();g.arc(XF(t),Y(x.path[t]),3.8,0,7);g.fill();g.fillStyle=FCK[k].c;g.beginPath();g.arc(XF(t),Y(x.path[t]),2.4,0,7);g.fill()})});
+  g.fillStyle='#fff';g.beginPath();g.arc(x0,Y(last),5,0,7);g.fill();g.fillStyle='#2563EB';g.beginPath();g.arc(x0,Y(last),3,0,7);g.fill();
+  g.strokeStyle='rgba(71,85,105,.6)';g.setLineDash([3,3]);g.beginPath();g.moveTo(x0,by);g.lineTo(x0,padT+ph);g.stroke();g.setLineDash([]);
+  const tt=TH===252?'🔮 AI 예상 · 1년':'🔮 AI 예상 · 2년';g.font='bold 11.5px sans-serif';const tw=g.measureText(tt).width+16;roundRect(g,x0+8,by+6,tw,20,10);g.fillStyle=FCV;g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(tt,x0+16,by+20);
+  /* 끝 태그: 가능성 % + 가격 */
+  tags.forEach(o=>{const K=FCK[o.k],w=padR-3;roundRect(g,W-padR+1,o.y-13,w,26,6);g.fillStyle=K.c;g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='bold 11px sans-serif';g.fillText(`${Math.round(o.p*100)||'<1'}% · ${pct(o.v/last-1,0)}`,W-padR+1+w/2,o.y-1);g.font='10px sans-serif';g.fillText(shortNum(o.v,A),W-padR+1+w/2,o.y+10)});
   const tip=st.root.querySelector('.fctip');
-  if(st.cross>=0){const cx=clamp(st.cross,padL,W-padR);g.strokeStyle='rgba(248,250,252,.55)';g.beginPath();g.moveTo(cx,by);g.lineTo(cx,padT+ph);g.stroke();
-    if(cx>=x0){const t=clamp(Math.round((cx-x0)/fw*TH),0,TH),d=fcDate(P,t);[[3,'#FACC15'],[5,'#34D399'],[1,'#F87171']].forEach(([k,c])=>{g.fillStyle=c;g.beginPath();g.arc(XF(t),Y(b[k][t]),3.6,0,7);g.fill()});
-      if(tip)tip.innerHTML=`<b>${fcYMD(d)}</b> 중간 <b style="color:#FACC15">${f(b[3][t])}</b> (${pct(b[3][t]/last-1,0)}) · 80% 범위 ${f(b[1][t])} ~ ${f(b[5][t])}`}
-    else{const i=clamp(Math.round((cx-padL)/hw*(Hn-1)),0,Hn-1),x=hs[i];g.fillStyle='#38BDF8';g.beginPath();g.arc(XH(i),Y(x.c),3.6,0,7);g.fill();if(tip)tip.innerHTML=`<b>${x.d.replace(/-/g,'.')}</b> 종가 <b>${f(x.c)}</b> (지난 가격)`}}
-  else if(tip)tip.textContent='차트를 누르거나 끌어서 날짜별 예상 보기'}
+  if(st.cross>=0){const cx=clamp(st.cross,padL,W-padR);g.strokeStyle='rgba(15,23,42,.5)';g.beginPath();g.moveTo(cx,by);g.lineTo(cx,padT+ph);g.stroke();
+    if(cx>=x0){const t=clamp(Math.round((cx-x0)/fw*TH),0,TH),d=fcDate(P,t);sc.forEach((x,k)=>{if(x.p<0.005)return;g.fillStyle=FCK[k].c;g.beginPath();g.arc(XF(t),Y(x.path[t]),4,0,7);g.fill()});
+      if(tip)tip.innerHTML=`<b>${fcYMD(d)}</b><br>`+sc.map((x,k)=>x.p<0.005?'':`<span style="color:${FCK[k].c}">●</span> ${FCK[k].n} <b>${f(x.path[t])}</b>`).filter(Boolean).join(' · ')}
+    else{const i=clamp(Math.round((cx-padL)/hw*(Hn-1)),0,Hn-1),x=hs[i];g.fillStyle='#2563EB';g.beginPath();g.arc(XH(i),Y(x.c),3.8,0,7);g.fill();if(tip)tip.innerHTML=`<b>${x.d.replace(/-/g,'.')}</b> 종가 <b>${f(x.c)}</b> (지난 가격)`}}
+  else if(tip)tip.textContent='차트를 누르면 그 날짜의 예상 가격이 나와요';
+  /* 흐름별 작은 차트 */
+  st.root.querySelectorAll('canvas[data-k]').forEach(c2=>fcMini(st,c2,+c2.dataset.k))}
+function fcMini(st,cv,k){const {A,P,fc}=st,TH=st.H,x=fc.SC[TH][k],last=fc.last,n=P.length,f=A.fmt,K=FCK[k];
+  const W=Math.max(240,cv.parentElement.clientWidth-24),Ht=140,dpr=window.devicePixelRatio||1;cv.style.width=W+'px';cv.style.height=Ht+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(Ht*dpr);
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,Ht);
+  const padR=70,padT=10,padB=20,pw=W-padR-4,ph=Ht-padT-padB,Hn=Math.min(n,60),hw=pw*0.22,x0=4+hw,fw=pw-hw,hs=P.slice(n-Hn);
+  let lo=Infinity,hi=-Infinity;hs.forEach(q=>{lo=Math.min(lo,q.c);hi=Math.max(hi,q.c)});for(let t=0;t<=TH;t+=4){lo=Math.min(lo,x.path[t]);hi=Math.max(hi,x.path[t])}lo=Math.min(lo,x.lo);hi=Math.max(hi,x.hi);
+  const pd=(hi-lo)*0.08||1,Y=v=>padT+(hi+pd-v)/(hi-lo+2*pd)*ph,XH=i=>4+i/(Hn-1)*hw,XF=t=>x0+t/TH*fw;
+  g.strokeStyle='#EDF1F6';g.font='10px sans-serif';g.fillStyle='#64748B';g.textAlign='left';
+  for(let q=0;q<=3;q++){const v=lo-pd+(hi-lo+2*pd)*q/3,y=Y(v);g.beginPath();g.moveTo(4,Math.round(y)+.5);g.lineTo(W-padR,Math.round(y)+.5);g.stroke();if(Math.abs(y-Y(x.path[TH]))>16)g.fillText(shortNum(v,A),W-padR+4,y+3.5)}
+  g.fillStyle='rgba(100,116,139,.6)';g.setLineDash([3,3]);g.strokeStyle='rgba(100,116,139,.6)';g.beginPath();g.moveTo(4,Y(last));g.lineTo(W-padR,Y(last));g.stroke();g.setLineDash([]);
+  /* 80% 가격대 띠 (끝점) */
+  g.fillStyle=K.c;g.globalAlpha=.16;g.fillRect(XF(TH)-6,Y(x.hi),12,Math.max(2,Y(x.lo)-Y(x.hi)));g.globalAlpha=1;
+  g.beginPath();hs.forEach((q,i)=>{i?g.lineTo(XH(i),Y(q.c)):g.moveTo(XH(i),Y(q.c))});g.strokeStyle='#2563EB';g.lineWidth=1.8;g.lineJoin='round';g.stroke();
+  g.beginPath();for(let t=0;t<=TH;t++){t?g.lineTo(XF(t),Y(x.path[t])):g.moveTo(XF(t),Y(x.path[t]))}g.strokeStyle=K.c;g.lineWidth=2.6;g.stroke();g.lineWidth=1;
+  FCM.filter(t=>t<=TH).forEach(t=>{g.fillStyle='#fff';g.beginPath();g.arc(XF(t),Y(x.path[t]),3.6,0,7);g.fill();g.fillStyle=K.c;g.beginPath();g.arc(XF(t),Y(x.path[t]),2.3,0,7);g.fill()});
+  const yv=Y(x.path[TH]);roundRect(g,W-padR+1,yv-9,padR-3,18,5);g.fillStyle=K.c;g.fill();g.fillStyle='#fff';g.font='bold 10.5px sans-serif';g.textAlign='center';g.fillText(shortNum(x.path[TH],A),W-padR+1+(padR-3)/2,yv+3.5);
+  g.fillStyle='#64748B';g.font='10px sans-serif';g.fillText('오늘',x0,Ht-6);g.fillText(fcYM(fcDate(P,TH)),XF(TH)-8,Ht-6);g.fillText(fcYM(fcDate(P,Math.round(TH/2))),XF(Math.round(TH/2)),Ht-6)}
 window.addEventListener('resize',()=>{for(const k in FCS)fcDraw(FCS[k])});
 
 /* ---------- 🚧 매물대 돌파 후 안착 분석 ---------- */
