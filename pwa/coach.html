@@ -955,7 +955,7 @@ function drawChart(ch){
   const w=Math.max(260,ch.root.querySelector('.cwrap').clientWidth);
   /* RSI·MACD 보조 패널 높이 (켜져 있을 때만 캔버스를 아래로 늘림) */
   const SUB={rsi:!!CPREF.rsi,macd:!!CPREF.macd};const Hfull=full?window.innerHeight-ch.root.querySelector('.cwrap').getBoundingClientRect().top-40:0;
-  const rsiH=SUB.rsi?(full?clamp(Math.round(Hfull*0.16),56,100):96):0,macdH=SUB.macd?(full?clamp(Math.round(Hfull*0.19),64,120):112):0,subH=rsiH+macdH,dateH=subH?18:0;
+  const rsiH=SUB.rsi?(full?clamp(Math.round(Hfull*0.16),76,120):116):0,macdH=SUB.macd?(full?clamp(Math.round(Hfull*0.19),84,140):132):0,subH=rsiH+macdH,dateH=subH?18:0;
   const hm=full?Math.max(subH?150:260,Math.round(Hfull-subH-dateH)):Math.round(clamp(w*0.98,320,460));const h=hm+subH+dateH;
   const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
   const A=ch.A,B=ch.bars,n=B.length,intr=/m$/.test(ch.tf),fmt=A.fmt;
@@ -1097,20 +1097,21 @@ function drawSub(g,ch,o){
   const dots=(arrs,Y)=>{if(ci<0)return;arrs.forEach(([arr,col])=>{const v=arr[ci];if(v==null)return;g.fillStyle='#fff';g.beginPath();g.arc(X(ci),Y(v),4.2,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(X(ci),Y(v),2.6,0,7);g.fill()})};
   const dirCol=d=>d>0?SUBC.up:d<0?SUBC.dn:'#64748B',dirTxt=d=>d>0?'상승 쪽':d<0?'하락 쪽':'중립';
   /* 맨 오른쪽(가장 최근) 봉 표시: 신호가 먼 과거 라벨과 겹치면 반대쪽에 */
-  const NUM={},CIR=['①','②'];
+  const NUM={},CIR=['①','②'];let numB=-99,numX=-99;
   {const ev=[];const lr=[...E.rec,...E.ob].filter(i=>i>=a&&i<b).sort((p,q)=>p-q).pop(),lm=[...E.gc,...E.dc].filter(i=>i>=a&&i<b).sort((p,q)=>p-q).pop();
     if(lr!=null)ev.push(['rsi',lr]);if(lm!=null)ev.push(['macd',lm]);ev.sort((p,q)=>p[1]-q[1]);ev.forEach((e,k)=>NUM[e[0]]=k+1)}
+  /* 글자는 선을 가리지 않게 제목 바로 아래 전용 줄에만 쓰고, 그래프 위에는 점만 찍는다 */
   const lastBar=(arrY,d)=>{
-    const pr=(txt,cx,cy,bg)=>{g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+14;const x=clamp(cx,tw/2+2,plotW-tw/2-2);
-      for(const dy of [-17,17,-31,31]){const y=cy+dy;if(y-9<curT+20||y+9>curB+4)continue;const r=[x-tw/2-3,y-10,x+tw/2+3,y+10];if(placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;placed.push(r);pillAt(g,txt,x,y,bg,plotW);return true}return false};
-    EVP.filter(e=>e.panel===curP).forEach(e=>{const nm=NUM[curP];pr((nm?CIR[nm-1]+' ':'')+e.txt,e.x,e.y,e.col)});
-    const L=n-1;if(L<a||L>=b||arrY==null)return;const x=X(L);markAt(g,x,arrY,dirCol(d));lastX=x;
-    pr(dirTxt(d),x-28,arrY,dirCol(d));
+    let cx=6;const cy=curT+29;
+    const chip=(txt,bg)=>{g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+14;if(cx+tw>plotW-2)return;pillAt(g,txt,cx+tw/2,cy,bg,plotW);cx+=tw+5};
+    EVP.filter(e=>e.panel===curP).forEach(e=>{const nm=NUM[curP];chip((nm?CIR[nm-1]+' ':'')+e.txt,e.col)});
+    const L=n-1;if(L<a||L>=b||arrY==null)return;markAt(g,X(L),arrY,dirCol(d));
+    chip('지금 '+dirTxt(d),dirCol(d));
   };
   let y0=hm;
   /* ── RSI (선 1개, 30·70) ── */
   if(SUB.rsi){
-    const pt=y0,pT=pt+22,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);let evTxt=null;
+    const pt=y0,pT=pt+44,pB=pt+rsiH-6,Y=v=>pT+(90-clamp(v,10,90))/80*(pB-pT);div(pt);let evTxt=null;
     g.save();g.beginPath();g.rect(0,pt+1,plotW,rsiH-1);g.clip();
     g.fillStyle='rgba(239,68,68,.05)';g.fillRect(0,Y(90),plotW,Y(70)-Y(90));
     g.fillStyle='rgba(16,185,129,.07)';g.fillRect(0,Y(30),plotW,Y(10)-Y(30));
@@ -1131,7 +1132,7 @@ function drawSub(g,ch,o){
     y0+=rsiH}
   /* ── MACD (MACD선 + 시그널선 + 히스토그램) ── */
   if(SUB.macd){
-    const pt=y0,pT=pt+22,pB=pt+macdH-6;div(pt);let hx2=0;
+    const pt=y0,pT=pt+44,pB=pt+macdH-6;div(pt);let hx2=0;
     g.font='bold 11px sans-serif';g.textAlign='left';let hx=6;g.fillStyle='#475569';const t1='MACD';g.fillText(t1,hx,pt+14);hx+=g.measureText(t1).width+12;
     g.fillStyle=SUBC.macd;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('MACD',hx,pt+14);hx+=g.measureText('MACD').width+10;
     g.fillStyle=SUBC.sig;g.beginPath();g.arc(hx+4,pt+10.5,4,0,7);g.fill();hx+=12;g.fillText('시그널',hx,pt+14);hx2=hx+g.measureText('시그널').width+10;
@@ -1158,10 +1159,12 @@ function drawSub(g,ch,o){
       tag('0',Y(0),'#94A3B8');const mv=S.macd[idx];if(mv!=null&&Math.abs(Y(mv)-Y(0))>14)tag(fmtM(mv),Y(mv),SUBC.macd)}
     y0+=macdH}
   /* 이벤트 안내: 가격 캔들 아래 ①② 표시 + 세로 점선(가격·RSI·MACD를 이어줌) */
-  {const evs=EVP.filter(e=>e.i>=a&&e.i<b).sort((p,q)=>p.i-q.i);let prevX=-99,off=0;
-    evs.forEach(e=>{const x=X(e.i),nm=NUM[e.panel];g.save();g.strokeStyle=e.col;g.globalAlpha=.55;g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(Math.round(x)+.5,top);g.lineTo(Math.round(x)+.5,y0);g.stroke();g.restore();
-      if(!nm||!Yp)return;off=Math.abs(x-prevX)<20?off+19:0;prevX=x;const by=Math.min(priceB-11,Yp(B[e.i].l)+13+off);
-      g.fillStyle=e.col;g.beginPath();g.moveTo(x,by-12);g.lineTo(x-4,by-7);g.lineTo(x+4,by-7);g.closePath();g.fill();g.beginPath();g.arc(x,by,8,0,7);g.fill();g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(String(nm),x,by+4)})}
+  {const evs=EVP.filter(e=>e.i>=a&&e.i<b).sort((p,q)=>p.i-q.i);
+    evs.forEach(e=>{const x=X(e.i),nm=NUM[e.panel];g.save();g.strokeStyle=e.col;g.globalAlpha=.55;g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();[[top,hm],SUB.rsi&&[hm+40,hm+rsiH],SUB.macd&&[hm+rsiH+40,y0]].forEach(q=>{if(q){g.moveTo(Math.round(x)+.5,q[0]);g.lineTo(Math.round(x)+.5,q[1])}});g.stroke();g.restore();
+      if(!nm||!Yp)return;/* ①② 는 근처 캔들들보다 아래에 */
+      let low=Yp(B[e.i].l);for(let j=a;j<b;j++)if(Math.abs(X(j)-x)<=10)low=Math.max(low,Yp(B[j].l));
+      let by=low+15;if(Math.abs(x-numX)<20)by=Math.max(by,numB+19);by=Math.min(priceB-9,by);let mx=x;if(Math.abs(x-numX)<18&&Math.abs(by-numB)<18)mx=numX-19;numX=mx;numB=by;
+      g.fillStyle=e.col;g.beginPath();g.moveTo(mx,by-12);g.lineTo(mx-4,by-7);g.lineTo(mx+4,by-7);g.closePath();g.fill();g.beginPath();g.arc(mx,by,8,0,7);g.fill();g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(String(nm),mx,by+4)})}
   return {S,E,idx,n,SUB};
 }
 function sigStrip(ch,info,isg){
