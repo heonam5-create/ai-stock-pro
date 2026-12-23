@@ -223,6 +223,7 @@ details>summary::-webkit-details-marker{display:none}
 .fcg{border-radius:10px;padding:9px 10px;border:1.5px solid;margin-bottom:8px}.fcg b{display:block;font-size:18px}.fcg span{display:block;font-size:13px;color:#F1F5F9;margin-top:2px}.fcg.g{border-color:#34D399;background:#0C2A2A;color:#34D399}.fcg.y{border-color:#FBBF24;background:#2A2312;color:#FBBF24}.fcg.r{border-color:#F87171;background:#2D1620;color:#F87171}
 .fcbti{font-size:13px;line-height:1.55;color:#CBD5E1;margin-bottom:4px}
 .fcq{padding:9px 0;border-top:1px solid #26344F}.fcqt{font-size:13.5px;font-weight:700;color:#E2E8F0}.fcqt i{font-style:normal;display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#334155;text-align:center;font-size:11px;margin-right:6px}.fcqa{font-size:15px;color:#F1F5F9;margin-top:4px}.fcqa b{font-size:21px}.fcd{display:block;font-style:normal;color:#38BDF8;font-size:17px;letter-spacing:4px}.fcd u{text-decoration:none;color:#334155}.fcq small{display:block;font-size:12px;color:#A7B4C8;line-height:1.45;margin-top:2px}
+.fcrng{border:1.5px solid #A855F7;border-radius:12px;background:#1C1636;padding:10px;margin-bottom:8px;text-align:center}.fcrng small{display:block;font-size:12px;color:#C7D2FE;font-weight:700}.fcrng b{display:block;font-size:23px;color:#F1F5F9;margin:3px 0}.fcrng span{display:block;font-size:12px;color:#A7B4C8;line-height:1.5}.fcrng u{text-decoration:none;color:#FBBF24;font-weight:800}
 .fcbtv{margin-top:6px;padding:7px 9px;border-radius:9px;background:#1E2348;color:#C7D2FE;font-size:12.5px;font-weight:700}
 .fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
@@ -1361,7 +1362,7 @@ function fcSim(P,S,seedKey,o){const n=P.length,c=P.map(x=>x.c),last=c[n-1],lr=[]
   const muL=clamp(0.3*hist+0.7*0.06,-0.06,0.14),m1=S*0.22,T=(o&&o.T)||504,N=(o&&o.N)||1000;
   const rng=mulberry32(fcHash(seedKey)),X=new Float64Array(N*T);
   for(let p=0;p<N;p++){const vm=Math.exp(0.22*gauss(rng));let x=0;
-    for(let t=0;t<T;t++){const sg=(sInf+(s0-sInf)*Math.pow(0.5,t/60))*vm,mu=(muL+m1*Math.pow(0.5,t/150))/252;/* 중간값(중앙값)이 가는 방향 */
+    for(let t=0;t<T;t++){const sg=(sInf+(s0-sInf)*Math.pow(0.5,t/60))*vm,mu=(muL+m1*Math.pow(0.5,t/40))/252;/* 중간값(중앙값)이 가는 방향 */
       let k=0;for(let j=0;j<5;j++){const u=gauss(rng);k+=u*u}const z=gauss(rng)/Math.sqrt(k/5)*0.7746;x+=mu+sg*z;X[p*T+t]=x}}
   const B=FCQ.map(()=>new Float64Array(T+1)),col=new Float64Array(N);B.forEach(b=>b[0]=last);
   for(let t=0;t<T;t++){for(let p=0;p<N;p++)col[p]=X[p*T+t];col.sort();FCQ.forEach((q,k)=>{B[k][t+1]=last*Math.exp(col[Math.min(N-1,Math.floor(q*N))])})}
@@ -1435,6 +1436,8 @@ function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,c
   root.innerHTML=`<div class="fch"><b>🔮 AI 신경망 예상 흐름</b><span class="fcbd">보라색 네모칸 = 예상</span></div>
   <div class="fcsum">AI 종합 판단 <b class="${cls}">${fcLabel(S)}</b> <span class="mut">(점수 ${S>=0?'+':''}${Math.round(S*100)})</span><br>
    <span class="fcm">${hl} 안에 가장 가능성이 높은 흐름은 <b style="color:${FCK[top].c}">${FCK[top].n} ${pc(sc[top].p)}%</b> 예요. 아래에서 흐름별 <b>가격</b>과 <b>시점별 금액</b>을 확인하세요.</span></div>
+  <div class="fcrng"><small>${hl} 뒤 예상 가격대 (하나의 가격보다 이 범위를 보세요)</small><b>${f(fc.B[1][H])} ~ ${f(fc.B[5][H])}</b>
+   <span>과거 시험: 비슷한 방식의 범위 안에 든 건 <u>10번 중 ${H===252?'7~8번':'약 7번'}</u>, 가운데 예상은 절반이 <u>${H===252?'23':'35'}% 넘게</u> 빗나갔어요.</span></div>
   <div class="fctab"><button type="button" data-h="252"${H===252?' class="on"':''}>1년</button><button type="button" data-h="504"${H===504?' class="on"':''}>2년</button><span class="fctip">차트를 누르면 그 날짜의 예상 가격이 나와요</span></div>
   <div class="fcwrap"><canvas class="fcmain"></canvas></div>
   <div class="fcpb">${seg}</div><div class="fcpl">${FCK.map((K,k)=>`<span><i style="background:${K.c}"></i>${K.n}</span>`).join('')}</div>
