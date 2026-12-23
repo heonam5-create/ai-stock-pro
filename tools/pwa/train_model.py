@@ -47,6 +47,16 @@ def rsi(c, n=14):
     return o
 
 
+NL = 6
+
+
+def long_feats(h, l, c, lr, i):
+    """긴 흐름 6개 (i>=250) — coach.html longFeat() 과 같은 식"""
+    return [math.tanh((c[i] / c[i - 60] - 1) * 3), math.tanh((c[i] / c[i - 120] - 1) * 2), math.tanh((c[i] / c[i - 250] - 1) * 1.5),
+            math.tanh((c[i] / h[i - 249:i + 1].max() - 1) * 2), math.tanh(c[i] / l[i - 249:i + 1].min() - 1),
+            math.tanh((lr[i - 19:i + 1].std() / (lr[i - 249:i + 1].std() + 1e-9) - 1) * 2)]
+
+
 def atr(h, l, c, n=14):
     o = np.full(len(c), np.nan)
     if len(c) <= n: return o
@@ -151,14 +161,15 @@ def build(bars_dir, ctx=None):
         if not len(ap): continue
         thr = min(0.15, max(0.025, ap[len(ap) // 2] * math.sqrt(H) * 0.8))
         ind = ctx.ind.get(sym) if use_ctx else None
-        for i in range(WARM, len(c) - H):
+        lr = np.concatenate([[0], np.diff(np.log(c))])
+        for i in range(max(WARM, 250), len(c) - H, 2):
             if np.isnan(F[i]).any() or np.isnan(BK[i]).any(): continue
             row = list(F[i])
             if use_ctx:
                 e = ctx_feats(ctx, sym, dates[i], c[i], c[i - 20], sect_by.get((ind, dates[i]), 0.0) if ind else 0.0)
                 if e is None: continue
                 row += e
-            row += list(BK[i])
+            row += list(BK[i]) + long_feats(h, l, c, lr, i)
             r = c[i + H] / c[i] - 1
             X.append(row); Y.append(1 if r > thr else 2 if r < -thr else 0); T.append(dates[i])
         used += 1
@@ -214,6 +225,11 @@ def softmax_bias(P, b):
     z = np.log(np.clip(P, 1e-9, 1)) + b; z -= z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
 
 
+def epochs_for(n, bs=256, steps=12000):
+    """표본 수에 맞춰 학습 횟수를 조절 (실험과 같은 약 12,000 스텝)"""
+    return max(3, min(20, round(steps * bs / max(int(n), 1))))
+
+
 def evaluate(X, Y, T, sizes, seeds):
     """시간순 검증: 학습(앞 80%) → 검증 전반부로 확률 보정 → 검증 후반부로 채점 (채점 구간은 학습·보정에 안 씀)"""
     cut_date = np.quantile(T, 0.8)
@@ -223,7 +239,7 @@ def evaluate(X, Y, T, sizes, seeds):
     mu = X[tr].mean(0); sd = X[tr].std(0) + 1e-6; Xs = (X - mu) / sd
     P = np.zeros((va.sum(), 3))
     for s_ in seeds:
-        net = Net(sizes, s_); net.train(Xs[tr], Y[tr], np.ones(3), epochs=20, seed=s_); P += net.forward(Xs[va])[1]
+        net = Net(sizes, s_); net.train(Xs[tr], Y[tr], np.ones(3), epochs=epochs_for(tr.sum()), seed=s_); P += net.forward(Xs[va])[1]
     P /= len(seeds); yv = Y[va]; tv = T[va]
     mid = np.quantile(tv, 0.5); v1 = tv < mid; v2 = tv >= mid + 0
     vd = np.sort(np.unique(tv[v1]))
@@ -252,8 +268,9 @@ def main():
         print('학습 표본 부족:', len(X)); sys.exit(1)
     seeds = [11, 22, 33, 44, 55]
     # 열 순서: 기본 11 | (맥락 5) | 책 규칙 NB
-    nctx = X.shape[1] - 11 - NB
-    Bk = X[:, 11 + nctx:]
+    nctx = X.shape[1] - 11 - NB - NL
+    Bk = X[:, 11 + nctx:11 + nctx + NB]
+    Lg = X[:, -NL:]
     cands = {"base": (X[:, :11], [11, 48, 24, 3])}
     cands["book"] = (np.concatenate([X[:, :11], Bk], axis=1), [11 + NB, 48, 24, 3])   # 기본 + 책 규칙
     if nctx == 5:
@@ -262,6 +279,7 @@ def main():
         rel = np.concatenate([X[:, :11], Cx[:, [2, 4]]], axis=1)           # 기본 + 상대강도·업종 (시장 분위기 제외)
         cands["rel"] = (rel, [13, 48, 24, 3])
         cands["bookrel"] = (np.concatenate([rel, Bk], axis=1), [13 + NB, 48, 24, 3])   # 기본 + 상대강도·업종 + 책 규칙
+    cands["long"] = (np.concatenate([X[:, :11], Lg], axis=1), [11 + NL, 48, 24, 3])   # 기본 + 긴 흐름(60·120·250일)
     res_ev = {}
     for k, (Xk, sz) in cands.items():
         res_ev[k] = evaluate(Xk, Y, T, sz, seeds)
@@ -275,7 +293,7 @@ def main():
     mu = Xb.mean(0); sd = Xb.std(0) + 1e-6; Xs = (Xb - mu) / sd
     models = []
     for s_ in seeds:
-        net = Net(sizes, s_ + 100); net.train(Xs, Y, np.ones(3), epochs=20, seed=s_)
+        net = Net(sizes, s_ + 100); net.train(Xs, Y, np.ones(3), epochs=epochs_for(len(Xs)), seed=s_)
         models.append({'W': [np.round(w, 5).tolist() for w in net.W], 'b': [np.round(b, 5).tolist() for b in net.b]})
     res = {'version': 3, 'H': H, 'feat': best, 'nf': int(Xb.shape[1]), 'arch': sizes, 'ensemble': len(models),
            'mu': np.round(mu, 6).tolist(), 'sd': np.round(sd, 6).tolist(), 'models': models,

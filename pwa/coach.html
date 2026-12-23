@@ -567,8 +567,13 @@ function bookHTML(P){const B=bookRules(P);if(!B)return '';
   return `<div class="wv"><div class="ph"><b>📚 책으로 본 차트</b><span class="mut">쉽게 풀어보기</span></div>
     <div class="bksum"><span class="up">좋은 신호 ${good}개</span> · <span class="dn">주의 ${bad}개</span><br>${sum}</div>${items}
     <div class="hint" style="margin-top:6px">차트 책에 나오는 모양을 찾아 쉬운 말로 바꾼 거예요. 확률을 조금 높여 줄 뿐 100% 맞는 신호는 아니에요.</div></div>`}
+/* 긴 흐름 6개 — tools/pwa/train_model.py long_feats() 와 같은 식 */
+function longFeat(P){const i=P.length-1;if(i<250)return null;const c=k=>P[k].c;let hi=0,lo=Infinity;for(let k=i-249;k<=i;k++){hi=Math.max(hi,P[k].h);lo=Math.min(lo,P[k].l)}
+  const sd=m=>{const a=[];for(let k=i-m+1;k<=i;k++)a.push(Math.log(c(k)/c(k-1)));const u=avg(a);return Math.sqrt(avg(a.map(x=>(x-u)**2)))};
+  return [tanh((c(i)/c(i-60)-1)*3),tanh((c(i)/c(i-120)-1)*2),tanh((c(i)/c(i-250)-1)*1.5),tanh((c(i)/hi-1)*2),tanh(c(i)/lo-1),tanh((sd(20)/(sd(250)+1e-9)-1)*2)]}
 function globalAI(fc0,sym,P){if(!MODEL||!fc0)return null;let fc=fc0;
   if(MODEL.feat==='ctx'||MODEL.feat==='rel'||MODEL.feat==='bookrel'){const e=ctxFeat(sym,P);if(!e)return null;fc=MODEL.feat==='ctx'?fc0.concat(e):fc0.concat([e[2],e[4]])}
+  if(MODEL.feat==='long'){const lf=P?longFeat(P):null;if(!lf)return null;fc=fc.concat(lf)}
   if(/^book/.test(MODEL.feat||'')){const bf=P&&P.length>BOOK_WARM?bookFeat(bookPrep(P),P.length-1):null;if(!bf)return null;fc=fc.concat(bf)}
   if(fc.length!==MODEL.mu.length)return null;const x=fc.map((v,k)=>(v-MODEL.mu[k])/MODEL.sd[k]);const out=[0,0,0];
   for(const m of MODEL.models){let a=x;for(let k=0;k<m.W.length;k++){const W=m.W[k],b=m.b[k];const z=b.map((bb,j)=>{let s=bb;for(let q=0;q<a.length;q++)s+=a[q]*W[q][j];return s});a=k<m.W.length-1?z.map(Math.tanh):z}
