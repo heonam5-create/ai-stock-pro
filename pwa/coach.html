@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0F172A">
+<meta name="color-scheme" content="dark">
 <title>물린 주식 코치 · AI 신경망 파동 분석</title>
 <meta name="description" content="종목·수량·평단만 넣으면 물타기 가격, 본전 회복 시기, 지금 사면 오를 종목 TOP까지 AI 신경망이 분석해요. 한국·미국 주식 무료.">
 <meta property="og:type" content="website">
@@ -61,6 +62,7 @@ button:active{transform:scale(.98)}
 .bkt.up{background:rgba(52,211,153,.15)}.bkt.dn{background:rgba(248,113,113,.15)}.bkt.warn{background:rgba(251,191,36,.15)}
 .bkw{font-size:13.5px;color:var(--tx);margin-top:4px;line-height:1.5}.bks{font-size:13.5px;color:var(--mut);margin-top:2px;line-height:1.5}
 .bksum{font-size:14px;line-height:1.55;background:rgba(56,189,248,.08);border-radius:10px;padding:8px 10px;margin:4px 0 4px}
+:root{color-scheme:dark}
 .up{color:var(--up)}.dn{color:var(--dn)}.warn{color:var(--warn)}.info{color:var(--info)}.mut{color:var(--mut)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
 .b-up{color:var(--up);background:rgba(52,211,153,.12)}.b-dn{color:var(--dn);background:rgba(248,113,113,.12)}.b-warn{color:var(--warn);background:rgba(251,191,36,.12)}
@@ -218,6 +220,9 @@ details>summary::-webkit-details-marker{display:none}
 .fcbt{margin-top:12px;padding:10px;border:1px solid #26344F;border-radius:12px;background:#111C2E;color:#F1F5F9}
 .fcbtt{font-weight:800;font-size:13.5px;margin-bottom:6px}.fcbtt small{font-weight:600;color:#8C9BB3;font-size:11.5px}
 .fcbr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid #26344F;font-size:12.5px;color:#CBD5E1}.fcbr b{font-size:16px;color:#F1F5F9}.fcbr span b{font-size:inherit;color:inherit}.fcbr em{grid-column:1/3;font-style:normal;font-size:11px;color:#8C9BB3}
+.fcg{border-radius:10px;padding:9px 10px;border:1.5px solid;margin-bottom:8px}.fcg b{display:block;font-size:18px}.fcg span{display:block;font-size:13px;color:#F1F5F9;margin-top:2px}.fcg.g{border-color:#34D399;background:#0C2A2A;color:#34D399}.fcg.y{border-color:#FBBF24;background:#2A2312;color:#FBBF24}.fcg.r{border-color:#F87171;background:#2D1620;color:#F87171}
+.fcbti{font-size:13px;line-height:1.55;color:#CBD5E1;margin-bottom:4px}
+.fcq{padding:9px 0;border-top:1px solid #26344F}.fcqt{font-size:13.5px;font-weight:700;color:#E2E8F0}.fcqt i{font-style:normal;display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#334155;text-align:center;font-size:11px;margin-right:6px}.fcqa{font-size:15px;color:#F1F5F9;margin-top:4px}.fcqa b{font-size:21px}.fcd{display:block;font-style:normal;color:#38BDF8;font-size:17px;letter-spacing:4px}.fcd u{text-decoration:none;color:#334155}.fcq small{display:block;font-size:12px;color:#A7B4C8;line-height:1.45;margin-top:2px}
 .fcbtv{margin-top:6px;padding:7px 9px;border-radius:9px;background:#1E2348;color:#C7D2FE;font-size:12.5px;font-weight:700}
 .fcn{margin-top:8px}.fcni{font-size:12.5px;line-height:1.45;padding:5px 0;border-top:1px solid rgba(51,65,85,.5)}.fcni .bkt{margin-right:6px}
 .chelp{font-size:11.5px;line-height:1.55;color:#94A3B8;margin:6px 2px 0;padding:7px 10px;background:rgba(56,189,248,.06);border-radius:10px}.chelp b{color:#CBD5E1}
@@ -1399,15 +1404,18 @@ async function fcBtRun(st){const P=st.P,n=P.length;let e=st.root.querySelector('
   const R2=r.res,m=R2.length,pc=k=>Math.round(k/m*100);
   const in80=R2.filter(x=>x.a>=x.lo&&x.a<=x.hi).length,in50=R2.filter(x=>x.a>=x.q1&&x.a<=x.q3).length,dir=R2.filter(x=>(x.med>=x.l)===(x.a>=x.l)).length,up=R2.filter(x=>x.a>=x.l).length;
   const err=Math.round(R2.reduce((u,x)=>u+Math.abs(x.a/x.med-1),0)/m*100);
-  const p80=pc(in80);const vd=p80>=70&&p80<=92?'예상 범위 폭은 이 종목에서 대체로 믿을 만했어요.':p80<70?'이 종목은 실제 움직임이 예상 범위보다 컸어요. 범위를 넉넉하게 봐 주세요.':'범위가 다소 넓게 잡히는 편이었어요.';
   const hz=r.H===252?'1년':'6개월';
-  e.innerHTML=`<div class="fcbtt">🧪 이 종목에 이 방식을 과거에 적용했다면? <small>(${hz} 앞 예측을 ${m}번 시험)</small></div>
-  <div class="fcbr"><span>예상 <b>80% 범위</b> 안에 실제 가격이 들어온 비율</span><b>${p80}%</b><em>이상적 80%</em></div>
-  <div class="fcbr"><span>예상 <b>50% 범위</b> 안에 들어온 비율</span><b>${pc(in50)}%</b><em>이상적 50%</em></div>
-  <div class="fcbr"><span>오를지·내릴지 <b>방향</b>을 맞힌 비율</span><b>${pc(dir)}%</b><em>그 기간 실제로 오른 비율 ${pc(up)}%</em></div>
-  <div class="fcbr"><span>중간 예상과 실제 가격의 평균 차이</span><b>±${err}%</b><em></em></div>
-  <div class="fcbtv">${vd}</div>
-  <div class="hint" style="margin-top:6px">※ 신경망·뉴스는 과거 시점을 그대로 재현할 수 없어서 빼고, 가격 흐름·변동성 엔진만 시험했어요. 시험 구간이 서로 겹쳐 실제 독립 시험 수는 더 적고, 지난 성적이 앞날을 보장하지 않아요.</div>`}
+  /* 초보자용 성적표: 비율 대신 'N번 중 몇 번', 등급은 방향과 범위를 함께 봄 */
+  const g=dir/m>=0.6&&in80/m>=0.7?['g','🟢 비교적 잘 맞았어요','그래도 참고용으로만 보세요.']:dir/m>=0.5?['y','🟡 반반이었어요','예상 가격을 그대로 믿지는 마세요.']:['r','🔴 잘 안 맞았어요','이 종목은 위의 예상 가격을 믿고 사고팔지 마세요.'];
+  const dots=k=>`<i class="fcd">${'●'.repeat(k)}<u>${'●'.repeat(m-k)}</u></i>`;
+  const q=(n,t,ans,body,ex)=>`<div class="fcq"><div class="fcqt"><i>${n}</i>${t}</div><div class="fcqa">${ans}</div>${body}<small>${ex}</small></div>`;
+  e.innerHTML=`<div class="fcbtt">📝 이 예상, 믿어도 될까? <small>예상 성적표</small></div>
+  <div class="fcg ${g[0]}"><b>${g[1]}</b><span>${g[2]}</span></div>
+  <div class="fcbti">과거의 어느 날로 돌아가 <b>그때 자료만으로 ${hz} 뒤를 예상</b>하고, 실제 가격과 비교했어요. 날짜를 바꿔 <b>${m}번</b> 해봤어요.</div>
+  ${q(1,'오를지 내릴지 맞혔나요?',`${m}번 중 <b>${dir}번</b> 맞음`,dots(dir),'동전 던지기로 찍으면 절반쯤 맞아요.')}
+  ${q(2,'예상한 가격 범위 안에 들어왔나요?',`${m}번 중 <b>${in80}번</b> 들어옴`,dots(in80),`믿을 만하려면 ${m}번 중 ${Math.round(m*0.8)}번쯤 들어와야 해요.`)}
+  ${q(3,'예상 가격이 얼마나 빗나갔나요?',`평균 <b>${err}%</b> 차이`,'',err<100?`예: 100달러로 예상했다면, 실제는 ${100-err}달러나 ${100+err}달러쯤이 될 만큼 달랐어요.`:`예: 100달러로 예상했다면, 실제는 ${100+err}달러쯤이 될 만큼 달랐어요.`)}
+  <div class="hint" style="margin-top:8px">※ 시험 횟수가 적고 기간이 서로 겹쳐요. 뉴스와 신경망은 빼고 가격 움직임만으로 시험했어요. 과거에 맞았다고 앞으로도 맞는 건 아니에요.</div>`}
 function fcRender(st){const {root,A,fc,sig,nw}=st,f=A.fmt,last=fc.last,S=sig.S,cls=S>=0.12?'up':S<=-0.12?'dn':'warn',H=st.H,sc=fc.SC[H],hl=H===252?'1년':'2년';
   const top=sc.reduce((m,x,i)=>x.p>sc[m].p?i:m,0),b=fc.B;
   const bars=sig.comp.map(c=>c.v==null?`<div class="fcw off"><span>${c.lab}</span><div class="fcb0"></div><b>-</b><em>${esc(c.note)}</em></div>`:
