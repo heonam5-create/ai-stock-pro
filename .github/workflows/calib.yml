@@ -1,0 +1,30 @@
+name: 1·2년 예상 보정표
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'tools/pwa/calibrate.py', '.github/workflows/calib.yml' ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  calib:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - name: 긴 일봉(약 10년) 수집
+        run: python3 tools/pwa/longbars.py site/data/snapshot longbars data 3700
+      - name: 보정표 계산
+        run: python3 tools/pwa/calibrate.py longbars pwa/calib.json
+      - name: 저장
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add pwa/calib.json
+          git diff --cached --quiet || { git commit -m "chore(calib): 1·2년 예상 보정표 갱신" && git pull --rebase && git push; }
