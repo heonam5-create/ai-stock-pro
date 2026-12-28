@@ -1,0 +1,31 @@
+{
+  "id": "coach.html",
+  "name": "물린 주식 코치",
+  "short_name": "주식코치",
+  "description": "물린 주식 물타기·본전 회복 AI 분석",
+  "lang": "ko",
+  "start_url": "./coach.html",
+  "scope": "./coach.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "icons/coach-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/coach-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/coach-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
